@@ -1,6 +1,17 @@
 # agogoTTS for Termux
 
-Offline Chichewa TTS using the INT8 VITS model and acoustic G2P model from the agogoTTS v1.0 release. Speech is played directly through the device audio output using SoX.
+Offline Chichewa text-to-speech using the INT8 VITS voice model and acoustic G2P model. Speech plays directly through the device audio output using SoX.
+
+## Install
+
+Download the setup script and run it in Termux:
+
+```bash
+curl -fLO https://raw.githubusercontent.com/ugartworkscomp-svg/agogo-tts/main/agogo-setup.sh
+bash agogo-setup.sh
+```
+
+The setup script checks the device architecture, installs the required Termux packages, downloads the voice and pronunciation models, verifies their checksums, and installs the latest agogoTTS engine.
 
 ## Speak
 
@@ -8,13 +19,7 @@ Offline Chichewa TTS using the INT8 VITS model and acoustic G2P model from the a
 Agogo "Moni, muli bwanji?"
 ```
 
-The command synthesizes speech and plays it immediately. It does not create a WAV file by default.
-
-The executable name is `Agogo`. The word is ordinary speech text, not a special command prefix:
-
-```bash
-Agogo "Agogo, moni!"
-```
+Speech is generated and played immediately. No WAV file is created by default.
 
 ## Save a WAV while speaking
 
@@ -30,8 +35,11 @@ Agogo --no-play -o greeting.wav "Moni, muli bwanji?"
 
 WAV files are mono, 22050 Hz, 16-bit PCM.
 
-## Dependencies
+## Update the engine
 
-The installer installs Termux packages `python`, `python-numpy`, `python-onnxruntime`, and `sox`. SoX's `play` command receives generated PCM audio through standard input; no temporary audio file is needed for playback.
+To update the installed Python engine without downloading the models again:
 
-Model assets are downloaded from the public agogoTTS v1.0 GitHub release and checksum-verified during the package build.
+```bash
+curl -fL https://raw.githubusercontent.com/ugartworkscomp-svg/agogo-tts/main/termux/agogotts.py -o "$PREFIX/lib/agogotts/agogotts.py"
+```
+

@@ -31,10 +31,10 @@ CHAR2ID = {char: index + 1 for index, char in enumerate(sorted(set(CHARS)))}
 
 def log(message, level="INFO"):
     labels = {
-        "INFO": "\\033[94m[INFO]\\033[0m",
-        "OK": "\\033[92m[SUCCESS]\\033[0m",
-        "WARN": "\\033[93m[WARNING]\\033[0m",
-        "ERR": "\\033[91m[ERROR]\\033[0m",
+        "INFO": "\033[94m[INFO]\033[0m",
+        "OK": "\033[92m[SUCCESS]\033[0m",
+        "WARN": "\033[93m[WARNING]\033[0m",
+        "ERR": "\033[91m[ERROR]\033[0m",
     }
     print(f"{labels.get(level, '[INFO]')} {message}")
 
@@ -85,7 +85,7 @@ def get_tones(word, g2p_session):
 
 
 def generate_audio(text, output_filename, vits_session, g2p_session):
-    chunks = re.split(r"(?<=[.!?])\\s+", text.lower().strip())
+    chunks = re.split(r"(?<=[.!?])\s+", text.lower().strip())
     chunks = [chunk for chunk in chunks if chunk.strip()]
     if not chunks:
         raise ValueError("Enter some text to speak.")

@@ -1,0 +1,52 @@
+name: Build agogoTTS Termux package
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "termux/**"
+      - ".github/workflows/termux-package.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download pinned v1.0 INT8 and G2P model assets
+        run: |
+          mkdir -p build/package/data/data/com.termux/files/usr/share/agogotts/models
+          cd build/package/data/data/com.termux/files/usr/share/agogotts/models
+          curl -fL --retry 3 -o vits_chichewa_int8.onnx https://github.com/ugartworkscomp-svg/agogo-tts/releases/download/v1.0/vits_chichewa_int8.onnx
+          curl -fL --retry 3 -o vits_chichewa_int8.onnx.json https://github.com/ugartworkscomp-svg/agogo-tts/releases/download/v1.0/vits_chichewa_int8.onnx.json
+          curl -fL --retry 3 -o acoustic_g2p.onnx https://github.com/ugartworkscomp-svg/agogo-tts/releases/download/v1.0/acoustic_g2p.onnx
+          test "$(wc -c < vits_chichewa_int8.onnx)" -eq 38063398
+          test "$(wc -c < acoustic_g2p.onnx)" -eq 808335
+          echo "0115fd70497f2b876b450869ab53cb0430692f890df1c0d55e007e89bbb7e258  vits_chichewa_int8.onnx" | sha256sum -c -
+          echo "97a9ea6703ead93245c39d2e6d6b4c863b20a61b480e6ef4c10f3824d97f50fe  acoustic_g2p.onnx" | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          install -D -m 755 termux/Agogo build/package/data/data/com.termux/files/usr/bin/Agogo
+          install -D -m 755 termux/agogotts.py build/package/data/data/com.termux/files/usr/lib/agogotts/agogotts.py
+          mkdir -p build/package/DEBIAN
+          cat > build/package/DEBIAN/control <<'CONTROL'
+          Package: agogotts
+          Version: 1.0.0
+          Section: sound
+          Priority: optional
+          Architecture: all
+          Depends: python, python-numpy, python-onnxruntime
+          Maintainer: UG ARTWORKS
+          Description: Offline Chichewa text-to-speech engine
+           agogoTTS command-line synthesizer using the INT8 Chichewa voice.
+          CONTROL
+          dpkg-deb --root-owner-group --build build/package build/agogotts_1.0.0_all.deb
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agogotts-termux-deb
+          path: build/agogotts_1.0.0_all.deb
+          if-no-files-found: error

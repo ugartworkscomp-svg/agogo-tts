@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import wave
+import warnings
 
 import numpy as np
 import onnxruntime as ort
@@ -30,26 +31,17 @@ CHARS = "abcdefghijklmnoprstuvwyz"
 CHAR2ID = {char: index + 1 for index, char in enumerate(sorted(set(CHARS)))}
 
 
-def log(message, level="INFO"):
-    labels = {
-        "INFO": "\033[94m[INFO]\033[0m",
-        "OK": "\033[92m[SUCCESS]\033[0m",
-        "WARN": "\033[93m[WARNING]\033[0m",
-        "ERR": "\033[91m[ERROR]\033[0m",
-    }
-    print(f"{labels.get(level, '[INFO]')} {message}")
-
+# Keep routine runtime diagnostics out of the user-facing CLI.
+warnings.filterwarnings("ignore")
 
 def load_models():
     required = (VITS_PATH, VITS_CONFIG_PATH, G2P_PATH)
     missing = [path for path in required if not os.path.isfile(path)]
     if missing:
-        for path in missing:
-            log(f"Missing model file: {path}", "ERR")
-        raise FileNotFoundError("The agogoTTS model installation is incomplete.")
+        raise FileNotFoundError("The agogoTTS model installation is incomplete. Re-run the installer.")
 
-    log("Loading Chichewa INT8 voice and pronunciation models...")
     options = ort.SessionOptions()
+    options.log_severity_level = 3
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     options.intra_op_num_threads = 1 if os.cpu_count() and os.cpu_count() <= 4 else min(4, os.cpu_count() or 1)
     options.inter_op_num_threads = 1
@@ -59,14 +51,8 @@ def load_models():
     providers = (["XNNPACKExecutionProvider", "CPUExecutionProvider"]
                  if "XNNPACKExecutionProvider" in available
                  else ["CPUExecutionProvider"])
-    log(f"Execution provider: {providers[0]}")
-    try:
-        vits = ort.InferenceSession(VITS_PATH, sess_options=options, providers=providers)
-        g2p = ort.InferenceSession(G2P_PATH, sess_options=options, providers=providers)
-    except Exception:
-        log("Could not initialize ONNX Runtime models on this device.", "ERR")
-        raise
-    log("Models loaded.", "OK")
+    vits = ort.InferenceSession(VITS_PATH, sess_options=options, providers=providers)
+    g2p = ort.InferenceSession(G2P_PATH, sess_options=options, providers=providers)
     return vits, g2p
 
 
@@ -94,7 +80,6 @@ def synthesize_audio(text, vits_session, g2p_session):
     pcm_parts = []
     for chunk in chunks:
         toned_text = " ".join(get_tones(word, g2p_session) for word in chunk.split())
-        log(f"Pronunciation: {toned_text}")
         ids = [PHONEME_MAP["^"]]
         ids.extend(PHONEME_MAP[char] for char in toned_text if char in PHONEME_MAP)
         ids.append(PHONEME_MAP["$"])
@@ -127,7 +112,6 @@ def save_wav(audio_int16, output_filename):
         wav_file.setsampwidth(2)
         wav_file.setframerate(SAMPLE_RATE)
         wav_file.writeframes(audio_int16.tobytes())
-    log(f"Saved: {os.path.abspath(output_filename)}", "OK")
 
 
 def play_audio(audio_int16):
@@ -135,7 +119,6 @@ def play_audio(audio_int16):
         "play", "-q", "-t", "raw", "-r", str(SAMPLE_RATE),
         "-e", "signed-integer", "-b", "16", "-c", "1", "-",
     ]
-    log("Speaking through the device audio output...")
     try:
         subprocess.run(command, input=audio_int16.tobytes(), check=True)
     except FileNotFoundError as error:
@@ -162,6 +145,7 @@ def main():
         parser.error("--no-play requires -o/--output so the audio is not discarded.")
 
     try:
+        print("Generating...", flush=True)
         vits, g2p = load_models()
         audio = synthesize_audio(text, vits, g2p)
         if args.output:
@@ -169,7 +153,7 @@ def main():
         if not args.no_play:
             play_audio(audio)
     except Exception as error:
-        log(str(error), "ERR")
+        print(f"Agogo: {error}", file=sys.stderr)
         return 1
     return 0
 

@@ -4,7 +4,7 @@ set -eu
 echo "=== agogoTTS Termux Installer ==="
 
 # Confirm this is Termux
-if [ -z "\${PREFIX:-}" ] || [ ! -d "$PREFIX" ]; then
+if [ -z "${PREFIX:-}" ] || [ ! -d "$PREFIX" ]; then
     echo "ERROR: Open this command in Termux."
     exit 1
 fi
@@ -70,8 +70,8 @@ echo "Installing Agogo command..."
 cat > "$PREFIX/bin/Agogo" <<'LAUNCHER'
 #!/data/data/com.termux/files/usr/bin/sh
 set -eu
-export AGOGOTTS_MODEL_DIR="\${PREFIX}/share/agogotts/models"
-exec python "\${PREFIX}/lib/agogotts/agogotts.py" "$@"
+export AGOGOTTS_MODEL_DIR="${PREFIX}/share/agogotts/models"
+exec python "${PREFIX}/lib/agogotts/agogotts.py" "$@"
 LAUNCHER
 
 chmod 755 "$PREFIX/bin/Agogo"

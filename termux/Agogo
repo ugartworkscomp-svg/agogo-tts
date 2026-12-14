@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+export AGOGOTTS_MODEL_DIR="${PREFIX:-/data/data/com.termux/files/usr}/share/agogotts/models"
+exec python "${PREFIX:-/data/data/com.termux/files/usr}/lib/agogotts/agogotts.py" "$@"

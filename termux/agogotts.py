@@ -2,6 +2,7 @@
 import argparse
 import os
 import re
+import subprocess
 import sys
 import wave
 
@@ -84,7 +85,7 @@ def get_tones(word, g2p_session):
     return "".join(toned)
 
 
-def generate_audio(text, output_filename, vits_session, g2p_session):
+def synthesize_audio(text, vits_session, g2p_session):
     chunks = re.split(r"(?<=[.!?])\s+", text.lower().strip())
     chunks = [chunk for chunk in chunks if chunk.strip()]
     if not chunks:
@@ -117,7 +118,10 @@ def generate_audio(text, output_filename, vits_session, g2p_session):
         pcm_parts.append(np.zeros(int(SAMPLE_RATE * 0.4), dtype=np.float32))
 
     final_audio = np.concatenate(pcm_parts)
-    audio_int16 = np.clip(final_audio * 32767, -32768, 32767).astype(np.int16)
+    return np.clip(final_audio * 32767, -32768, 32767).astype(np.int16)
+
+
+def save_wav(audio_int16, output_filename):
     with wave.open(output_filename, "wb") as wav_file:
         wav_file.setnchannels(1)
         wav_file.setsampwidth(2)
@@ -126,21 +130,44 @@ def generate_audio(text, output_filename, vits_session, g2p_session):
     log(f"Saved: {os.path.abspath(output_filename)}", "OK")
 
 
+def play_audio(audio_int16):
+    command = [
+        "play", "-q", "-t", "raw", "-r", str(SAMPLE_RATE),
+        "-e", "signed-integer", "-b", "16", "-c", "1", "-",
+    ]
+    log("Speaking through the device audio output...")
+    try:
+        subprocess.run(command, input=audio_int16.tobytes(), check=True)
+    except FileNotFoundError as error:
+        raise RuntimeError("SoX playback is unavailable. Install it with: pkg install sox") from error
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError("SoX could not play audio. Check the device audio output and try again.") from error
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="Agogo",
-        description="Offline Chichewa text-to-speech using the agogoTTS INT8 voice.",
+        description="Offline Chichewa text-to-speech. Speaks directly by default.",
     )
-    parser.add_argument("-o", "--output", default="chichewa_offline.wav",
-                        help="output WAV path (default: chichewa_offline.wav)")
+    parser.add_argument("-o", "--output",
+                        help="also save the generated speech as a WAV file")
+    parser.add_argument("--no-play", action="store_true",
+                        help="save WAV only; requires -o/--output")
     parser.add_argument("text", nargs="+", help="Chichewa text to speak")
     args = parser.parse_args()
     text = " ".join(args.text).strip()
     if not text:
         parser.error('text is required. Example: Agogo "Moni, muli bwanji?"')
+    if args.no_play and not args.output:
+        parser.error("--no-play requires -o/--output so the audio is not discarded.")
+
     try:
         vits, g2p = load_models()
-        generate_audio(text, args.output, vits, g2p)
+        audio = synthesize_audio(text, vits, g2p)
+        if args.output:
+            save_wav(audio, args.output)
+        if not args.no_play:
+            play_audio(audio)
     except Exception as error:
         log(str(error), "ERR")
         return 1

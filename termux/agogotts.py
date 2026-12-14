@@ -7,15 +7,16 @@ import sys
 import wave
 import warnings
 
-# ONNX Runtime emits this platform notice during import on Android.
-warnings.filterwarnings(
-    "ignore",
-    message=r"Unsupported platform \(android\).*",
-    category=UserWarning,
-)
-
-import numpy as np
-import onnxruntime as ort
+# ONNX Runtime emits a non-actionable Android platform notice during import.
+# Limit suppression to this import and this specific warning.
+with warnings.catch_warnings():
+    warnings.filterwarnings(
+        "ignore",
+        message=r"Unsupported platform",
+        category=UserWarning,
+    )
+    import numpy as np
+    import onnxruntime as ort
 
 SAMPLE_RATE = 22050
 MODEL_DIR = os.environ.get(
@@ -36,10 +37,6 @@ PHONEME_MAP = {
 }
 CHARS = "abcdefghijklmnoprstuvwyz"
 CHAR2ID = {char: index + 1 for index, char in enumerate(sorted(set(CHARS)))}
-
-
-# Keep routine runtime diagnostics out of the user-facing CLI.
-warnings.filterwarnings("ignore")
 
 def load_models():
     required = (VITS_PATH, VITS_CONFIG_PATH, G2P_PATH)

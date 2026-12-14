@@ -7,6 +7,13 @@ import sys
 import wave
 import warnings
 
+# ONNX Runtime emits this platform notice during import on Android.
+warnings.filterwarnings(
+    "ignore",
+    message=r"Unsupported platform \\(android\\).*",
+    category=UserWarning,
+)
+
 import numpy as np
 import onnxruntime as ort
 

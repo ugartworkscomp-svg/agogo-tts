@@ -41,7 +41,7 @@ jobs:
           Section: sound
           Priority: optional
           Architecture: all
-          Depends: python, python-numpy, python-onnxruntime
+          Depends: python, python-numpy, python-onnxruntime, sox
           Maintainer: UG ARTWORKS
           Description: Offline Chichewa text-to-speech engine
            agogoTTS command-line synthesizer using the INT8 Chichewa voice.

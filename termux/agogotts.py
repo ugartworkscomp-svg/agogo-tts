@@ -31,10 +31,10 @@ CHAR2ID = {char: index + 1 for index, char in enumerate(sorted(set(CHARS)))}
 
 def log(message, level="INFO"):
     labels = {
-        "INFO": "\033[94m[INFO]\033[0m",
-        "OK": "\033[92m[SUCCESS]\033[0m",
-        "WARN": "\033[93m[WARNING]\033[0m",
-        "ERR": "\033[91m[ERROR]\033[0m",
+        "INFO": "\\033[94m[INFO]\\033[0m",
+        "OK": "\\033[92m[SUCCESS]\\033[0m",
+        "WARN": "\\033[93m[WARNING]\\033[0m",
+        "ERR": "\\033[91m[ERROR]\\033[0m",
     }
     print(f"{labels.get(level, '[INFO]')} {message}")
 
@@ -46,15 +46,22 @@ def load_models():
         for path in missing:
             log(f"Missing model file: {path}", "ERR")
         raise FileNotFoundError("The agogoTTS model installation is incomplete.")
+
     log("Loading Chichewa INT8 voice and pronunciation models...")
     options = ort.SessionOptions()
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     options.intra_op_num_threads = 1 if os.cpu_count() and os.cpu_count() <= 4 else min(4, os.cpu_count() or 1)
     options.inter_op_num_threads = 1
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+
+    available = ort.get_available_providers()
+    providers = (["XNNPACKExecutionProvider", "CPUExecutionProvider"]
+                 if "XNNPACKExecutionProvider" in available
+                 else ["CPUExecutionProvider"])
+    log(f"Execution provider: {providers[0]}")
     try:
-        vits = ort.InferenceSession(VITS_PATH, sess_options=options, providers=["CPUExecutionProvider"])
-        g2p = ort.InferenceSession(G2P_PATH, sess_options=options, providers=["CPUExecutionProvider"])
+        vits = ort.InferenceSession(VITS_PATH, sess_options=options, providers=providers)
+        g2p = ort.InferenceSession(G2P_PATH, sess_options=options, providers=providers)
     except Exception:
         log("Could not initialize ONNX Runtime models on this device.", "ERR")
         raise
@@ -126,8 +133,7 @@ def main():
     )
     parser.add_argument("-o", "--output", default="chichewa_offline.wav",
                         help="output WAV path (default: chichewa_offline.wav)")
-    parser.add_argument("text", nargs=argparse.REMAINDER,
-                        help="Chichewa text to speak")
+    parser.add_argument("text", nargs="+", help="Chichewa text to speak")
     args = parser.parse_args()
     text = " ".join(args.text).strip()
     if not text:

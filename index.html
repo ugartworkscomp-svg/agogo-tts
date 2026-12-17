@@ -1626,6 +1626,23 @@ body[data-theme="dark"] button:disabled{color:#aaa394;opacity:.72}
 @media(max-width:700px){#tab-settings .segmented{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tab-settings .segmented::-webkit-scrollbar{display:none}#tab-settings .segmented button{flex:1 0 auto;white-space:nowrap}}
 @media(max-width:380px){#tab-settings .segmented button{font-size:11px;padding-inline:9px}}
 
+
+/* Settings refinements: clear hierarchy, calm paper surfaces, and reliable phone wrapping. */
+#tab-settings{max-width:860px;margin-inline:auto;padding-bottom:28px}
+#tab-settings>h2{font-family:var(--font-serif,Georgia,serif);font-size:clamp(25px,3vw,32px);letter-spacing:-.02em}
+#tab-settings>.setting-group{gap:18px;padding:17px 0}
+#tab-settings .setting-label{flex:1 1 250px;min-width:0}
+#tab-settings .setting-label>div:first-child{font-size:13.5px;font-weight:650;letter-spacing:.005em}
+#tab-settings .setting-label .muted{max-width:490px;line-height:1.5;font-size:12px}
+#tab-settings .setting-group>.segmented{flex:0 1 auto;max-width:100%;min-width:0}
+#tab-settings .setting-group>.segmented button{white-space:nowrap}
+@media(max-width:620px){
+  #tab-settings>.setting-group{align-items:flex-start;flex-direction:column;gap:10px;padding:15px 0}
+  #tab-settings .setting-label{width:100%;flex-basis:auto}
+  #tab-settings .setting-group>.segmented{width:100%;display:flex;flex-wrap:nowrap}
+  #tab-settings .setting-group>.segmented button{flex:1 1 0;min-width:0;padding-inline:7px;font-size:11px}
+}
+
 /* Keep the header in view while the page scrolls; no flag stripe or footer treatment. */
 header.site{
   position:sticky;
@@ -2036,8 +2053,16 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
       <div class="segmented" data-setting="theme" role="group" aria-label="Appearance"><button data-value="light" type="button">Light</button><button data-value="dark" type="button">Dark</button><button data-value="system" type="button">System</button></div>
     </div>
     <div class="setting-group">
-      <div class="setting-label"><div>Voice quality</div><div class="muted">Choose Standard on this phone or High quality online in Studio.</div></div>
-      <span class="status-ok" id="settings-quality-summary">Standard · On this phone</span>
+      <div class="setting-label"><div>Voice quality</div><div class="muted">Choose the voice used for both offline and online generation.</div></div>
+      <div class="segmented" data-setting="quality" role="group" aria-label="Voice quality"><button data-value="standard" type="button">Standard</button><button data-value="high" type="button">High quality</button></div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label"><div>Processing location</div><div class="muted">Choose whether speech is generated on this device or online.</div></div>
+      <div class="segmented" data-setting="processing" role="group" aria-label="Processing location"><button data-value="device" type="button">Offline</button><button data-value="online" type="button">Online</button></div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label"><div>Generation method</div><div class="muted">Streaming starts playback as audio arrives. Complete audio waits until the recording is ready.</div></div>
+      <div class="segmented" data-setting="delivery" role="group" aria-label="Generation method"><button data-value="complete" type="button">Complete audio</button><button data-value="streaming" type="button">Streaming</button></div>
     </div>
     <div class="setting-group">
       <div class="setting-label"><div>Neural pronunciation</div><div class="muted">Helps predict Chichewa pronunciation and tone. Turn it off to use the basic pronunciation rules.</div></div>
@@ -2632,6 +2657,8 @@ document.addEventListener('keydown', event => {
    ══════════════════════════════════════════════════════════ */
 let currentQuality = store.get('agogo_quality', 'standard');
 if (!['standard', 'high'].includes(currentQuality)) currentQuality = 'standard';
+let currentProcessing = store.get('agogo_processing', 'device');
+if (!['device', 'online'].includes(currentProcessing)) currentProcessing = 'device';
 let currentSpeed = Number(store.get('agogo_speed', '1')) || 1;
 if (![0.75, 1, 1.25].includes(currentSpeed)) currentSpeed = 1;
 let g2pMode = store.get('agogo_g2p', 'neural');
@@ -2648,42 +2675,58 @@ applyAppTheme(initialTheme);
 if (initialTheme === 'system') matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyAppTheme('system'));
 
 function updateProcessingModeUI() {
-  const online = currentQuality === 'high';
+  const online = currentProcessing === 'online';
+  const qualityLabel = currentQuality === 'high' ? 'High quality' : 'Standard';
+  const routeLabel = online ? 'Online' : 'Offline';
   const badge = $('source-badge');
-  if (badge) { badge.textContent = online ? 'Online' : 'On this phone'; badge.dataset.source = online ? 'online' : 'device'; }
+  if (badge) { badge.textContent = online ? 'Online' : 'On this device'; badge.dataset.source = online ? 'online' : 'device'; }
   const hint = $('quality-route-hint');
-  if (hint) hint.textContent = online ? 'High quality · Online' : 'Standard · On this phone';
+  if (hint) hint.textContent = `${qualityLabel} · ${routeLabel}`;
   const note = $('quality-note');
-  if (note) note.textContent = online ? 'Uses the high-quality cloud voice. An internet connection is required.' : 'Runs on this phone and works offline after the voice is downloaded.';
+  if (note) note.textContent = `${qualityLabel} voice · ${online ? 'Generated online with an internet connection.' : 'Generated on this device; download the voice data once to use it offline.'}`;
   const summary = $('settings-quality-summary');
-  if (summary) summary.textContent = online ? 'High quality · Online' : 'Standard · On this phone';
+  if (summary) summary.textContent = `${qualityLabel} · ${routeLabel}`;
   const line = $('integrity-line');
-  if (line) line.textContent = `${online ? 'High quality' : 'Standard'} · ${online ? 'Online' : 'On this phone'} · ${g2pMode === 'neural' ? 'Neural pronunciation' : 'Basic pronunciation'}`;
+  if (line) line.textContent = `${qualityLabel} · ${routeLabel} · ${g2pMode === 'neural' ? 'Neural pronunciation' : 'Basic pronunciation'}`;
   const firstRun = $('first-run-banner'); if (firstRun) firstRun.hidden = online;
 }
 updateProcessingModeUI();
 
 document.querySelectorAll('.segmented').forEach(group => {
   const setting = group.dataset.setting;
-  const savedValue = store.get('agogo_' + setting, setting === 'speed' ? '1' : setting === 'g2p' ? 'neural' : setting === 'delivery' ? 'complete' : setting === 'theme' ? 'light' : 'standard');
+  const fallback = setting === 'speed' ? '1' : setting === 'g2p' ? 'neural' : setting === 'delivery' ? 'complete' : setting === 'theme' ? 'light' : setting === 'processing' ? 'device' : 'standard';
+  const savedValue = store.get('agogo_' + setting, fallback);
   group.querySelectorAll('button').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.value === savedValue);
-    
+    btn.setAttribute('aria-pressed', String(btn.dataset.value === savedValue));
     btn.addEventListener('click', () => {
-      group.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
       const val = btn.dataset.value;
-      
       store.set('agogo_' + setting, val);
-      
-      if (setting === 'quality') { currentQuality = val; disposeEngine('Voice quality changed.'); updateProcessingModeUI(); if ($('first-run-banner')) $('first-run-banner').hidden = val === 'high'; showToast(val === 'high' ? 'High quality uses the online voice.' : 'Standard runs on this phone.', 'info', 2500); }
+      document.querySelectorAll(`.segmented[data-setting="${setting}"] button`).forEach(b => {
+        const active = b.dataset.value === val;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      if (setting === 'quality') {
+        currentQuality = val;
+        disposeEngine('Voice quality changed.');
+        updateProcessingModeUI();
+        showToast(`${val === 'high' ? 'High quality' : 'Standard'} voice selected.`, 'info', 2000);
+      }
+      if (setting === 'processing') {
+        currentProcessing = val;
+        updateProcessingModeUI();
+        showToast(val === 'online' ? 'Generation will use the online service.' : 'Generation will run on this device.', 'info', 2200);
+      }
       if (setting === 'speed') { currentSpeed = parseFloat(val); if (audioEl) audioEl.playbackRate = currentSpeed; for (const player of libraryAudioPlayers.values()) player.playbackRate = currentSpeed; }
       if (setting === 'theme') applyAppTheme(val);
-      if (setting === 'g2p') { 
-        g2pMode = val; 
-        disposeEngine('Tone generator changed.'); /* Release the old ONNX sessions before reloading. */
-        updateProcessingModeUI(); showToast(`Neural pronunciation ${val === 'hardcoded' ? 'off' : 'on'}.`, 'info', 2000); 
+      if (setting === 'g2p') {
+        g2pMode = val;
+        disposeEngine('Tone generator changed.');
+        updateProcessingModeUI();
+        showToast(`Neural pronunciation ${val === 'hardcoded' ? 'off' : 'on'}.`, 'info', 2000);
       }
+      if (setting === 'delivery') showToast(val === 'streaming' ? 'Streaming generation selected.' : 'Complete audio generation selected.', 'info', 2000);
     });
   });
 });
@@ -3381,8 +3424,8 @@ function makeWavHeader(dataBytes, sampleRate = 22050) {
   return header;
 }
 
-async function synthesizeOnline(text, onChunk = null) {
-  const model = 'fp32';
+async function synthesizeOnline(text, modelQuality = 'high', onChunk = null) {
+  const model = modelQuality === 'high' ? 'fp32' : 'int8';
   const toneMode = g2pMode === 'hardcoded' ? 'hardcoded' : 'neural';
   const body = JSON.stringify({ text, model, tone_mode: toneMode });
   if (!onChunk) {
@@ -3444,12 +3487,12 @@ $('generate-btn').addEventListener('click', async () => {
   showGenerationProgress('Checking voice models…', 0, true);
 
   try {
-    const processingMode = currentQuality === 'high' ? 'online' : 'device';
-    if (processingMode === 'online' && !navigator.onLine) throw new Error('High quality needs an internet connection. Choose Standard to generate speech on this phone.');
+    const processingMode = currentProcessing;
+    if (processingMode === 'online' && !navigator.onLine) throw new Error('You are offline. Switch Processing location to Offline to generate speech on this device.');
     let blob;
     if (processingMode === 'online') {
       showGenerationProgress('Connecting to agogoTTS cloud…', 0, true);
-      blob = await synthesizeOnline(text, useStreaming ? enqueueStreamChunk : null);
+      blob = await synthesizeOnline(text, currentQuality, useStreaming ? enqueueStreamChunk : null);
     } else {
       setStatus('Checking voice models…', 'ochre');
       const ok = await ensureModelDownloaded();

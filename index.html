@@ -1595,7 +1595,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .library-list li{display:block;overflow:hidden}
 .lib-actions{width:100%;min-width:0}
 .lib-action{max-width:100%;white-space:nowrap}
-@media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px;top:calc(var(--site-header-height, 82px) + 4px)}.library-controls input{min-height:40px;height:40px}.library-filter-btn{padding:0 9px}.audio-header{align-items:flex-start}.audio-actions{width:100%;justify-content:flex-start}.audio-actions .btn-secondary{flex:1 1 auto;min-width:0}.lib-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lib-action{width:100%;min-width:0;padding:0 7px;font-size:10.5px}.lib-actions .icon-btn{justify-self:end}}
+@media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px;top:calc(var(--site-header-height, 82px) + 4px)}.library-controls input{min-height:40px;height:40px}.library-filter-btn{padding:0 9px}.audio-header{align-items:flex-start}.audio-actions{width:100%;justify-content:flex-start}.audio-actions .btn-secondary{flex:1 1 auto;min-width:0}.lib-actions{display:flex;flex-wrap:wrap;gap:2px}.lib-action{width:auto;min-width:0;padding:0 7px;font-size:10.5px}.lib-actions .icon-btn{margin-left:auto}}
 body[data-theme="dark"] .robot-talker{background:transparent;border-color:transparent}
 body[data-theme="dark"] .orb-pencil-line{stroke:#85898F}
 body[data-theme="dark"] .orb-pencil-line.light{stroke:#C2C5C9}
@@ -3747,7 +3747,7 @@ function renderLibrary() {
         <div class="lib-actions">
           <button class="lib-action" type="button" data-edit-text>Rename text</button>
           <button class="lib-action" type="button" data-reuse-id="${safeId}">Reuse text</button>
-          <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete entry"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1 1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
+          <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete entry"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
         </div>`}`;
     list.appendChild(li);
   });

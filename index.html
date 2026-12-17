@@ -799,24 +799,9 @@ textarea:focus {
 .play-btn:hover { background: var(--indigo-deep); }
 .play-btn svg { width: 14px; height: 14px; }
 
-.waveform {
-  flex: 1;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  overflow: hidden;
-  cursor: pointer;
-}
-.waveform .bar {
-  flex: 1;
-  background: var(--indigo-soft);
-  border-radius: 1px;
-  min-height: 3px;
-  transition: background 120ms ease;
-}
-.waveform.playing .bar { background: var(--ochre); animation: barpulse 1s ease infinite; }
-@keyframes barpulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+.waveform{position:relative;flex:1;min-width:0;height:40px;overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.waveform canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.waveform.playing{cursor:ew-resize}
 
 .time {
   font-family: var(--font-mono);
@@ -1339,8 +1324,7 @@ button,a,summary,.chip{touch-action:manipulation;-webkit-tap-highlight-color:tra
 .modal-overlay.active{visibility:visible;transition-delay:0s}
 .bee-icon .bee-wing,.bee-icon .bee-antenna{will-change:auto}
 .bee-icon.synthesizing .bee-antenna,.bee-icon.playing .bee-wing{will-change:transform}
-.waveform.playing .bar{animation:none}
-.waveform.playing{animation:barpulse 1s ease infinite}
+.waveform.playing{animation:none}
 
 .voice-disclaimer{border-top-style:solid}
 .menu-label,.modal-section h3{letter-spacing:.08em;font-size:11.5px}
@@ -1740,6 +1724,21 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
 .menu-btn svg line{stroke-linecap:butt;stroke-width:1.7}
 @media(max-width:380px){#sample-row{gap:6px}#sample-row .chip{padding-inline:7px;font-size:10.5px}}
 </style>
+
+<style id="agogo-final-interface-polish">
+.studio-quality{border-top:0;padding-top:2px}
+.library-controls{border-bottom:0;box-shadow:none}
+.library-controls input,.library-filter-menu,.library-filter-menu button{border-radius:2px}
+.library-list{border-top:0}
+.library-list li{border-bottom-color:color-mix(in srgb,var(--paper-edge) 72%,transparent)}
+#tab-settings .segmented{border-radius:2px;box-shadow:none;padding:3px;gap:3px}
+#tab-settings .segmented button{border-radius:2px;min-height:38px}
+.studio-quality-control{border-radius:2px}
+.audio-result{border-radius:3px}
+.waveform{border:0;background:transparent}
+@media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto}.library-list li{padding:14px 2px}.lib-actions{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){.waveform,.waveform canvas{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 
@@ -1911,7 +1910,7 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
         <circle cx="8" cy="11" r="0.8" fill="currentColor"/>
       </svg>
       <div>
-        <strong>First time here?</strong> <span id="banner-lead">Standard voice downloads once to this phone</span> (<span id="banner-size">38</span> MB). High quality runs online and does not need a download.
+        <strong>First time here?</strong> <span id="banner-lead">Standard voice downloads once to this phone</span> (<span id="banner-size">38</span> MB).
       </div>
       <button id="dismiss-banner" aria-label="Dismiss">Dismiss</button>
     </div>
@@ -2310,7 +2309,7 @@ const MODALS = {
           <li>The Chichewa voice model turns the prepared words into speech.</li>
           <li>Your recording is ready to play, save, or share.</li>
         </ol>
-        <p style="margin-top:10px;">The Standard voice downloads once and stays on your phone, so it works offline. High quality runs online.</p>
+        <p style="margin-top:10px;">Choose Standard or High quality, then generate online or download the selected voice data once to use it offline on this device.</p>
       </div>
       <div class="modal-section">
         <h3>Privacy</h3>
@@ -2319,8 +2318,8 @@ const MODALS = {
       <div class="modal-section">
         <h3>FAQ</h3>
         <details class="faq-item"><summary>What is Chichewa?</summary><p>Chichewa (also called Nyanja) is a Bantu language spoken by roughly 12 million people across Malawi, Zambia, Mozambique, and Zimbabwe. It's the national language of Malawi.</p></details>
-        <details class="faq-item"><summary>Why build this?</summary><p>Mainstream speech engines don't support Chichewa. Anything from an English-centric provider will mangle the pronunciation and drop the tone system entirely. This one was trained specifically for it.</p></details>
-        <details class="faq-item"><summary>How accurate is it?</summary><p>It's a first-generation model. Southern Chichewa and common phrases sound natural; rare words and English loanwords may miss. If you're a speaker and something sounds wrong, tell us. We can improve it.</p></details>
+        <details class="faq-item"><summary>Why build this?</summary><p>Chichewa is already supported by some speech tools, but pronunciation, voice quality and accessibility can vary. agogoTTS is an independent project focused specifically on Chichewa, using a dedicated voice model and tone-aware pronunciation. It aims to make Chichewa speech practical to use both online and offline.</p></details>
+        <details class="faq-item"><summary>How accurate is it?</summary><p>agogoTTS is an early-generation voice model designed for Malawian Chichewa. Common words and phrases are its strongest area, while uncommon words, names and English loanwords may not always sound right. Feedback from Chichewa speakers helps improve pronunciation and naturalness.</p></details>
         <details class="faq-item"><summary>Can I use the audio commercially?</summary><p>Yes for personal and commercial use. Not for training other AI models, and not for impersonation. See <a href="#" data-modal-link="terms">Terms</a>.</p></details>
         <details class="faq-item"><summary>Does it work offline?</summary><p>Yes, in On this phone mode, after the first model download. Online mode needs internet.</p></details>
         <details class="faq-item"><summary>Who made it?</summary><p>UG Artworks, designed by James Mlelemba, in Malawi. The voice model was trained from scratch on a single-speaker dataset.</p></details>
@@ -2490,7 +2489,7 @@ const MODALS = {
       </div>
       <div class="modal-section">
         <h3>Short paragraph</h3>
-        <p>Built by UG Artworks in Malawi, agogoTTS is a Chichewa text-to-speech engine designed to run offline in a browser. Trained from scratch on 4.7 hours of single-speaker audio, it uses a tone-aware phoneme model and a VITS voice synthesiser, with a fast device-based voice and a compatible fallback for more phones. Standard works offline once downloaded; High quality runs online. No accounts, no tracking. Free to use for personal and commercial purposes.</p>
+        <p>Built by UG Artworks in Malawi, agogoTTS is a Chichewa text-to-speech engine designed to run in a browser, online or offline. Trained from scratch on a single-speaker dataset, it uses a tone-aware pronunciation model and two voice-quality options. Both can be used on this device after their voice data is downloaded, or through the online service. No accounts, no tracking. Free to use for personal and commercial purposes.</p>
       </div>
       <div class="modal-section">
         <h3>Fact sheet</h3>
@@ -2498,7 +2497,7 @@ const MODALS = {
           <dt>Founder</dt><dd>James Mlelemba, UG Artworks</dd>
           <dt>Launched</dt><dd>November 2026 (beta)</dd>
           <dt>Language</dt><dd>Chichewa (Nyanja), Bantu, ~12 million speakers</dd>
-          <dt>Model size</dt><dd>38 MB (Standard); High quality is online</dd>
+          <dt>Model size</dt><dd>About 38 MB (Standard) or 114 MB (High quality), plus pronunciation data when enabled</dd>
           <dt>Cost to user</dt><dd>Free, forever</dd>
         </dl>
       </div>
@@ -2674,13 +2673,19 @@ if (initialTheme === 'system') matchMedia('(prefers-color-scheme: dark)').addEve
 function updateProcessingModeUI() {
   const online = currentProcessing === 'online';
   const qualityLabel = currentQuality === 'high' ? 'High quality' : 'Standard';
+  const modelSize = currentQuality === 'high' ? 114 : 38;
   const routeLabel = online ? 'Online' : 'Offline';
+  const bannerLead = $('banner-lead'), bannerSize = $('banner-size');
+  if (bannerLead) bannerLead.textContent = qualityLabel + ' voice downloads once to this phone';
+  if (bannerSize) bannerSize.textContent = String(modelSize);
   const badge = $('source-badge');
   if (badge) { badge.textContent = online ? 'Online' : 'On this device'; badge.dataset.source = online ? 'online' : 'device'; }
   const hint = $('quality-route-hint');
   if (hint) hint.textContent = `${qualityLabel} · ${routeLabel}`;
   const note = $('quality-note');
-  if (note) note.textContent = `${qualityLabel} voice · ${online ? 'Generated online with an internet connection.' : 'Generated on this device; download the voice data once to use it offline.'}`;
+  if (note) note.textContent = online
+    ? qualityLabel + ' voice · Generated online with an internet connection.'
+    : qualityLabel + ' voice · Download the ' + modelSize + ' MB voice data once, then generate offline on this device.';
   const summary = $('settings-quality-summary');
   if (summary) summary.textContent = `${qualityLabel} · ${routeLabel}`;
   const line = $('integrity-line');
@@ -2708,6 +2713,7 @@ document.querySelectorAll('.segmented').forEach(group => {
         currentQuality = val;
         disposeEngine('Voice quality changed.');
         updateProcessingModeUI();
+        updateStorageInfo();
         showToast(`${val === 'high' ? 'High quality' : 'Standard'} voice selected.`, 'info', 2000);
       }
       if (setting === 'processing') {
@@ -2721,6 +2727,7 @@ document.querySelectorAll('.segmented').forEach(group => {
         g2pMode = val;
         disposeEngine('Tone generator changed.');
         updateProcessingModeUI();
+        updateStorageInfo();
         showToast(`Neural pronunciation ${val === 'hardcoded' ? 'off' : 'on'}.`, 'info', 2000);
       }
       if (setting === 'delivery') showToast(val === 'streaming' ? 'Streaming generation selected.' : 'Complete audio generation selected.', 'info', 2000);
@@ -3879,14 +3886,15 @@ async function updateStorageInfo() {
     if (navigator.storage?.estimate) { const e = await navigator.storage.estimate(); const used = Number(e.usage) || 0, quota = Number(e.quota) || 0; if (quota) quotaText = `Origin storage ${(used / 1048576).toFixed(1)} MB used of ${(quota / 1048576).toFixed(0)} MB quota`; }
     const mb = n => (n / 1048576).toFixed(1);
     detail.textContent = `Models ${(modelBytes / 1048576).toFixed(1)} MB cache + ${mb(idbBytes)} MB resumable storage · Saved audio ${mb(savedAudioBytes)} MB · Runtime ${mb(runtimeBytes)} MB · App ${mb(shellBytes)} MB. ${quotaText}.`;
-    if (currentQuality === 'high') status.textContent = 'High quality is provided online';
-    else {
-      const requiredFiles = g2pMode === 'hardcoded' ? [ENGINE.models.standard] : [ENGINE.models.g2p, ENGINE.models.standard];
-      const idbComplete = requiredFiles.every(file => completeModels.has(file));
-      const cacheComplete = requiredFiles.every(file => modelCacheComplete.has(file));
-      status.textContent = cacheComplete || idbComplete ? 'Standard voice downloaded' : (modelBytes + idbBytes) > 0 ? 'Standard voice partially downloaded' : 'Standard voice not downloaded';
-    }
-    status.dataset.state = cacheComplete || idbComplete ? 'ready' : 'missing';
+    const selectedVoice = currentQuality === 'high' ? 'High quality' : 'Standard';
+    const requiredFiles = g2pMode === 'hardcoded' ? [ENGINE.models[currentQuality]] : [ENGINE.models.g2p, ENGINE.models[currentQuality]];
+    const idbComplete = requiredFiles.every(file => completeModels.has(file));
+    const cacheComplete = requiredFiles.every(file => modelCacheComplete.has(file));
+    const complete = cacheComplete || idbComplete;
+    const hasPartialData = modelBytes + idbBytes > 0;
+    status.textContent = complete ? selectedVoice + ' voice downloaded'
+      : hasPartialData ? selectedVoice + ' voice partially downloaded' : selectedVoice + ' voice not downloaded';
+    status.dataset.state = complete ? 'ready' : hasPartialData ? 'partial' : 'missing';
   } catch (error) { detail.textContent = 'Could not calculate cache usage: ' + (error.message || error); diagnose('storage.estimate.failed', 'Storage inspection failed', error); }
 }
 $('clear-cache').addEventListener('click', async () => {

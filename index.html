@@ -1736,6 +1736,7 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
 .studio-quality-control{border-radius:2px}
 .audio-result{border-radius:3px}
 .waveform{border:0;background:transparent}
+.waveform canvas{display:block!important}
 @media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto}.library-list li{padding:14px 2px}.lib-actions{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.waveform,.waveform canvas{transition:none!important;animation:none!important}}
 </style>
@@ -3136,15 +3137,104 @@ async function synthesizeLocal(text, onChunk = null) {
 const playBtn = $('play-btn'), waveform = $('waveform'), timeEl = $('time');
 let currentBlob = null, currentAudioUrl = '', currentAudioText = '', audioEl = null, isPlaying = false;
 
-function buildWaveform(seed = 1) {
-  waveform.querySelectorAll('.bar').forEach(b => b.remove());
-  let s = seed * 9301 + 49297;
-  for (let i = 0; i < 56; i++) {
-    s = (s * 9301 + 49297) % 233280;
-    const bar = document.createElement('div'); bar.className = 'bar';
-    bar.style.height = (12 + (s / 233280) * 22) + 'px'; waveform.appendChild(bar);
+const waveformCanvas = $('viz');
+const waveformContext = waveformCanvas?.getContext('2d', { alpha: true });
+let waveformPeaks = [], waveformDuration = 0, waveformProgress = 0, streamTimeRaf = 0;
+
+function drawWaveform(progress = waveformProgress) {
+  if (!waveformCanvas || !waveformContext) return;
+  const rect = waveform.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+  if (waveformCanvas.width !== width || waveformCanvas.height !== height) {
+    waveformCanvas.width = width;
+    waveformCanvas.height = height;
+  }
+  const ctx = waveformContext;
+  ctx.clearRect(0, 0, width, height);
+  const count = waveformPeaks.length || Math.max(48, Math.floor(rect.width / 2.8));
+  const step = width / count;
+  const barWidth = Math.max(1, Math.min(2.2 * dpr, step * .58));
+  const mid = height / 2;
+  const maxHeight = height * .82;
+  const styles = getComputedStyle(document.body);
+  const played = styles.getPropertyValue('--ochre').trim() || '#C8943E';
+  const unplayed = styles.getPropertyValue('--ink-soft').trim() || '#5C5448';
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  for (let i = 0; i < count; i++) {
+    const peak = waveformPeaks[i] || .035;
+    const barHeight = Math.max(2 * dpr, peak * maxHeight);
+    ctx.fillStyle = i / count <= p ? played : unplayed;
+    ctx.fillRect(Math.round(i * step + (step - barWidth) / 2), Math.round(mid - barHeight / 2), barWidth, Math.ceil(barHeight));
+  }
+  const cursorX = Math.min(width - 1, Math.max(0, Math.round(p * width)));
+  ctx.fillStyle = styles.getPropertyValue('--ink').trim() || '#2B2620';
+  ctx.fillRect(cursorX, dpr, Math.max(1, dpr), Math.max(1, height - 2 * dpr));
+}
+
+async function buildWaveform(blob) {
+  waveformPeaks = [];
+  waveformDuration = 0;
+  drawWaveform(waveformProgress);
+  try {
+    const buffer = await blob.arrayBuffer();
+    const view = new DataView(buffer);
+    if (buffer.byteLength < 44 || view.getUint32(0, false) !== 0x52494646 || view.getUint32(8, false) !== 0x57415645) {
+      throw new Error('Audio is not a standard WAV file.');
+    }
+    let format = 0, channels = 0, sampleRate = 0, bits = 0, dataOffset = -1, dataBytes = 0;
+    for (let offset = 12; offset + 8 <= view.byteLength;) {
+      const id = String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3));
+      const size = view.getUint32(offset + 4, true);
+      if (id === 'fmt ' && size >= 16 && offset + 24 <= view.byteLength) {
+        format = view.getUint16(offset + 8, true);
+        channels = view.getUint16(offset + 10, true);
+        sampleRate = view.getUint32(offset + 12, true);
+        bits = view.getUint16(offset + 22, true);
+      } else if (id === 'data') {
+        dataOffset = offset + 8;
+        dataBytes = Math.min(size, view.byteLength - dataOffset);
+        break;
+      }
+      offset += 8 + size + (size & 1);
+    }
+    if (format !== 1 || bits !== 16 || !channels || !sampleRate || dataOffset < 0) {
+      throw new Error('Unsupported WAV format for waveform rendering.');
+    }
+    const bytesPerFrame = channels * 2;
+    const frames = Math.floor(dataBytes / bytesPerFrame);
+    if (!frames) throw new Error('The recording contains no PCM samples.');
+    waveformDuration = frames / sampleRate;
+    const count = Math.min(144, Math.max(48, Math.floor(Math.max(160, waveform.clientWidth) / 2.6)));
+    const peaks = new Array(count);
+    for (let bin = 0; bin < count; bin++) {
+      const first = Math.floor(bin * frames / count);
+      const last = Math.max(first + 1, Math.floor((bin + 1) * frames / count));
+      let peak = 0;
+      for (let frame = first; frame < last; frame++) {
+        const base = dataOffset + frame * bytesPerFrame;
+        for (let channel = 0; channel < channels; channel++) {
+          const sample = view.getInt16(base + channel * 2, true) / 32768;
+          peak = Math.max(peak, Math.abs(sample));
+        }
+      }
+      peaks[bin] = Math.max(.035, Math.sqrt(peak));
+    }
+    waveformPeaks = peaks;
+    updatePlayerTime();
+    return true;
+  } catch (error) {
+    diagnose('player.waveform.unavailable', error.message || 'Could not read audio samples.');
+    drawWaveform(waveformProgress);
+    return false;
   }
 }
+if ('ResizeObserver' in window) {
+  const waveformResizeObserver = new ResizeObserver(() => drawWaveform());
+  waveformResizeObserver.observe(waveform);
+} else window.addEventListener('resize', () => drawWaveform(), { passive: true });
 
 let actx = null, analyser = null, vizRaf = 0, vizSource = null, vizSourceElement = null;
 let streamPlayback = null;
@@ -3163,10 +3253,24 @@ function setPlayerPlaying(playing) {
   playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 function updatePlayerTime() {
-  if (!audioEl) { timeEl.textContent = '0:00'; return; }
+  if (!audioEl && streamPlayback?.active && streamPlayback.started) {
+    const duration = Math.max(waveformDuration, streamPlayback.totalDuration || 0);
+    const elapsed = Math.max(0, streamPlayback.context.currentTime - (streamPlayback.playbackStartAt ?? streamPlayback.context.currentTime));
+    waveformProgress = duration ? Math.min(1, elapsed / duration) : 0;
+    timeEl.textContent = duration ? formatDuration(Math.min(elapsed, duration)) + ' / ' + formatDuration(duration) : formatDuration(elapsed);
+    drawWaveform(waveformProgress);
+    return;
+  }
+  if (!audioEl) {
+    timeEl.textContent = waveformDuration ? (waveformProgress >= 1 ? formatDuration(waveformDuration) : '0:00') + ' / ' + formatDuration(waveformDuration) : '0:00';
+    drawWaveform(waveformProgress);
+    return;
+  }
   const current = Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0;
-  const duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
-  timeEl.textContent = duration ? `${formatDuration(current)} / ${formatDuration(duration)}` : formatDuration(current);
+  const duration = Number.isFinite(audioEl.duration) ? audioEl.duration : waveformDuration;
+  waveformProgress = duration ? Math.max(0, Math.min(1, current / duration)) : 0;
+  timeEl.textContent = duration ? formatDuration(current) + ' / ' + formatDuration(duration) : formatDuration(current);
+  drawWaveform(waveformProgress);
 }
 function ensurePlaybackAnalyser(context) {
   if (analyser && actx === context) return analyser;
@@ -3238,7 +3342,8 @@ function beginStreamPlayback() {
     const session = {
       context: actx, nextTime: actx.currentTime, activeSources: 0,
       sources: new Set(), pending: [], finished: false, stopped: false,
-      active: true, started: false, paused: false, ready: null
+      active: true, started: false, paused: false, ready: null,
+      playbackStartAt: null, totalDuration: 0
     };
     streamPlayback = session;
     session.ready = (actx.state === 'suspended' ? actx.resume() : Promise.resolve())
@@ -3264,6 +3369,7 @@ function drainStreamChunks(session) {
     source.playbackRate.value = currentSpeed;
     source.connect(ensurePlaybackAnalyser(ctx));
     const startAt = Math.max(session.nextTime, ctx.currentTime + 0.025);
+    if (session.playbackStartAt == null) session.playbackStartAt = startAt;
     session.nextTime = startAt + (buffer.duration / Math.max(0.5, currentSpeed));
     session.activeSources++;
     session.sources.add(source);
@@ -3273,31 +3379,46 @@ function drainStreamChunks(session) {
       if (session.finished && session.activeSources === 0 && session.pending.length === 0) {
         session.active = false;
         if (streamPlayback === session) streamPlayback = null;
-        setPlayerPlaying(false); stopViz(); updatePlayerTime();
+        cancelAnimationFrame(streamTimeRaf); streamTimeRaf = 0;
+        setPlayerPlaying(false); stopViz(); waveformProgress = 1; drawWaveform(1);
+        if (waveformDuration) timeEl.textContent = formatDuration(waveformDuration) + ' / ' + formatDuration(waveformDuration);
       }
     };
     source.start(startAt);
     if (!session.started) {
       session.started = true;
       setPlayerPlaying(true);
+      startStreamTimeUpdates(session);
       setStatus('Playing while the voice is being produced…', 'green');
     }
   }
   if (session.finished && session.activeSources === 0 && session.pending.length === 0) {
     session.active = false;
     if (streamPlayback === session) streamPlayback = null;
-    setPlayerPlaying(false); stopViz(); updatePlayerTime();
+    cancelAnimationFrame(streamTimeRaf); streamTimeRaf = 0;
+    setPlayerPlaying(false); stopViz(); waveformProgress = 1; drawWaveform(1);
+    if (waveformDuration) timeEl.textContent = formatDuration(waveformDuration) + ' / ' + formatDuration(waveformDuration);
   }
 }
 
 function enqueueStreamChunk(chunk) {
   const session = streamPlayback;
   if (!session || session.stopped || !session.active) return;
+  session.totalDuration += (chunk.pcm?.byteLength || 0) / 2 / (chunk.sampleRate || ENGINE.sampleRate || 22050);
   session.pending.push(chunk);
   if (session.readyToPlay && session.context.state === 'running') drainStreamChunks(session);
   else if (session.readyToPlay) session.context.resume().then(() => drainStreamChunks(session)).catch(() => {});
 }
 
+function startStreamTimeUpdates(session) {
+  cancelAnimationFrame(streamTimeRaf);
+  const tick = () => {
+    if (streamPlayback !== session || !session.active || session.paused || session.stopped) { streamTimeRaf = 0; return; }
+    updatePlayerTime();
+    streamTimeRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
 function finishStreamPlayback(session) {
   if (!session || session.stopped) return;
   session.finished = true;
@@ -3314,7 +3435,9 @@ function pauseStreamPlayback() {
   if (!session || !session.active || session.paused) return false;
   session.paused = true;
   session.context.suspend().catch(() => {});
+  cancelAnimationFrame(streamTimeRaf); streamTimeRaf = 0;
   setPlayerPlaying(false);
+  updatePlayerTime();
   return true;
 }
 
@@ -3325,7 +3448,7 @@ function resumeStreamPlayback() {
     if (session.stopped) return;
     session.paused = false;
     if (session.pending.length) drainStreamChunks(session);
-    if (session.activeSources > 0) setPlayerPlaying(true);
+    if (session.activeSources > 0) { setPlayerPlaying(true); startStreamTimeUpdates(session); }
   }).catch(() => showToast('Playback could not be resumed. Tap Play again.', 'info', 3500));
   return true;
 }
@@ -3333,6 +3456,7 @@ function resumeStreamPlayback() {
 function stopStreamPlayback() {
   const session = streamPlayback;
   if (!session) return;
+  cancelAnimationFrame(streamTimeRaf); streamTimeRaf = 0;
   session.stopped = true; session.active = false; session.pending.length = 0;
   for (const source of session.sources) { try { source.stop(); } catch (_) {} }
   session.sources.clear(); session.activeSources = 0;
@@ -3351,12 +3475,14 @@ function releaseCurrentAudio(preserveStream = false) {
     setPlayerPlaying(false); stopViz();
   }
   if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
-  currentAudioUrl = ''; currentBlob = null; currentAudioText = ''; updatePlayerTime();
+  currentAudioUrl = ''; currentBlob = null; currentAudioText = '';
+  waveformPeaks = []; waveformDuration = 0; waveformProgress = 0;
+  drawWaveform(0); updatePlayerTime();
 }
 function setCurrentAudio(blob, preserveStream = false, text = '') {
   releaseCurrentAudio(preserveStream);
   currentBlob = blob; currentAudioText = String(text || ''); currentAudioUrl = URL.createObjectURL(blob);
-  buildWaveform(blob.size);
+  void buildWaveform(blob);
   $('audio-result').classList.remove('hidden');
   updatePlayerTime();
 }
@@ -3365,6 +3491,19 @@ function stopPlayback() {
   stopStreamPlayback();
   if (audioEl) audioEl.pause();
   setPlayerPlaying(false); stopViz(); updatePlayerTime();
+}
+function getOrCreateAudioElement() {
+  if (!currentAudioUrl) return null;
+  if (audioEl && audioEl.src === currentAudioUrl) return audioEl;
+  const player = new Audio(currentAudioUrl);
+  audioEl = player;
+  player.preload = 'metadata'; player.playbackRate = currentSpeed; player.loop = false;
+  player.onloadedmetadata = updatePlayerTime; player.ontimeupdate = updatePlayerTime;
+  player.onplaying = () => { if (audioEl === player) setPlayerPlaying(true); };
+  player.onpause = () => { if (audioEl === player && !player.ended) { setPlayerPlaying(false); stopOrbVisualizer(); } };
+  player.onended = () => { if (audioEl === player) { setPlayerPlaying(false); stopViz(); waveformProgress = 1; drawWaveform(1); if (waveformDuration) timeEl.textContent = formatDuration(waveformDuration) + ' / ' + formatDuration(waveformDuration); } };
+  player.onerror = () => { if (audioEl === player) { setPlayerPlaying(false); showToast('The audio file could not be played by this browser.', 'error'); } };
+  return player;
 }
 function startPlayback(userInitiated = false) {
   if (!currentAudioUrl) return;
@@ -3379,16 +3518,7 @@ function startPlayback(userInitiated = false) {
       }
     } catch (_) { contextReady = Promise.resolve(false); }
   }
-  if (!audioEl || audioEl.src !== currentAudioUrl) {
-    const player = new Audio(currentAudioUrl);
-    audioEl = player; player.preload = 'metadata'; player.playbackRate = currentSpeed; player.loop = false;
-    player.onloadedmetadata = updatePlayerTime; player.ontimeupdate = updatePlayerTime;
-    player.onplaying = () => { if (audioEl === player) setPlayerPlaying(true); };
-    player.onpause = () => { if (audioEl === player && !player.ended) { setPlayerPlaying(false); stopOrbVisualizer(); } };
-    player.onended = () => { if (audioEl === player) { setPlayerPlaying(false); stopViz(); updatePlayerTime(); } };
-    player.onerror = () => { if (audioEl === player) { setPlayerPlaying(false); showToast('The audio file could not be played by this browser.', 'error'); } };
-  }
-  const player = audioEl;
+  const player = getOrCreateAudioElement();
   player.playbackRate = currentSpeed;
   const playPromise = player.play();
   if (playPromise?.then) playPromise.then(() => {
@@ -3403,12 +3533,44 @@ function startPlayback(userInitiated = false) {
   });
 }
 playBtn.addEventListener('click', () => { if (streamPlayback?.paused) resumeStreamPlayback(); else if (isPlaying) stopPlayback(); else startPlayback(true); });
-waveform.addEventListener('click', event => {
-  if (!audioEl || !Number.isFinite(audioEl.duration) || !audioEl.duration) return;
+function seekWaveform(clientX) {
+  if (!currentAudioUrl || streamPlayback?.active) return;
   const rect = waveform.getBoundingClientRect();
-  const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  audioEl.currentTime = fraction * audioEl.duration; updatePlayerTime();
+  if (!rect.width) return;
+  const fraction = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  const player = getOrCreateAudioElement();
+  if (!player) return;
+  if (Number.isFinite(player.duration) && player.duration > 0) {
+    player.currentTime = fraction * player.duration;
+    waveformProgress = fraction;
+    updatePlayerTime();
+  } else {
+    player.addEventListener('loadedmetadata', () => {
+      if (audioEl !== player || !Number.isFinite(player.duration) || !player.duration) return;
+      player.currentTime = fraction * player.duration;
+      updatePlayerTime();
+    }, { once: true });
+  }
+}
+let waveformPointerId = null;
+waveform.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (!currentAudioUrl || streamPlayback?.active) return;
+  waveformPointerId = event.pointerId;
+  try { waveform.setPointerCapture(event.pointerId); } catch (_) {}
+  seekWaveform(event.clientX);
 });
+waveform.addEventListener('pointermove', event => {
+  if (waveformPointerId !== event.pointerId) return;
+  seekWaveform(event.clientX);
+});
+function endWaveformSeek(event) {
+  if (waveformPointerId !== event.pointerId) return;
+  waveformPointerId = null;
+  try { if (waveform.hasPointerCapture(event.pointerId)) waveform.releasePointerCapture(event.pointerId); } catch (_) {}
+}
+waveform.addEventListener('pointerup', endWaveformSeek);
+waveform.addEventListener('pointercancel', endWaveformSeek);
 
 /* ══════════════════════════════════════════════════════════
    GENERATE & ERROR BOUNDARY

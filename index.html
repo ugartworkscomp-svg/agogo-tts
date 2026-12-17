@@ -4110,7 +4110,7 @@ renderLibrary();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=616', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=617', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch(error => console.warn('[agogoTTS] Offline support registration failed:', error));
   });

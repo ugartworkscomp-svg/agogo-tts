@@ -2009,16 +2009,13 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
       <div class="library-filter-wrap">
         <button class="library-filter-btn" id="library-filter" type="button" aria-expanded="false" aria-controls="library-filter-menu">
           <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M4.5 9h9M7 13.5h4"/></svg>
-          <span>Filter</span>
+          <span>Sort</span>
         </button>
         <div class="library-filter-menu" id="library-filter-menu" hidden>
           <div class="filter-heading">Sort by</div>
           <button type="button" data-sort-option="newest" aria-pressed="true">Newest first <span>✓</span></button>
           <button type="button" data-sort-option="oldest" aria-pressed="false">Oldest first <span></span></button>
           <button type="button" data-sort-option="az" aria-pressed="false">Text A–Z <span></span></button>
-          <div class="filter-heading">Show</div>
-          <button type="button" data-kind-option="all" aria-pressed="true">All recordings <span>✓</span></button>
-          <button type="button" data-kind-option="audio" aria-pressed="false">With audio <span></span></button>
         </div>
       </div>
     </div>
@@ -3711,8 +3708,6 @@ function renderLibrary() {
   const query = ($('library-search')?.value || '').trim().toLocaleLowerCase();
   const sort = librarySort;
   let visibleItems = libraryItems.filter(item => String(item.text || '').toLocaleLowerCase().includes(query));
-  if (libraryKind === 'audio') visibleItems = visibleItems.filter(item => !!item.audioSaved);
-  else if (libraryKind === 'text') visibleItems = visibleItems.filter(item => !item.audioSaved);
   if (sort === 'oldest') visibleItems.sort((a,b) => a.timestamp-b.timestamp);
   else if (sort === 'az') visibleItems.sort((a,b) => String(a.text||'').localeCompare(String(b.text||'')));
   else visibleItems.sort((a,b) => b.timestamp-a.timestamp);
@@ -3792,7 +3787,6 @@ function renderLibrary() {
   }));
 }
 let librarySort = 'newest';
-let libraryKind = 'all';
 const libraryFilterButton = $('library-filter');
 const libraryFilterMenu = $('library-filter-menu');
 libraryFilterButton.addEventListener('click', () => {
@@ -3803,11 +3797,6 @@ libraryFilterButton.addEventListener('click', () => {
 libraryFilterMenu.querySelectorAll('[data-sort-option]').forEach(button => button.addEventListener('click', () => {
   librarySort = button.dataset.sortOption;
   libraryFilterMenu.querySelectorAll('[data-sort-option]').forEach(item => { const active = item === button; item.setAttribute('aria-pressed', String(active)); item.lastElementChild.textContent = active ? '✓' : ''; });
-  renderLibrary();
-}));
-libraryFilterMenu.querySelectorAll('[data-kind-option]').forEach(button => button.addEventListener('click', () => {
-  libraryKind = button.dataset.kindOption;
-  libraryFilterMenu.querySelectorAll('[data-kind-option]').forEach(item => { const active = item === button; item.setAttribute('aria-pressed', String(active)); item.lastElementChild.textContent = active ? '✓' : ''; });
   renderLibrary();
 }));
 document.addEventListener('click', event => {

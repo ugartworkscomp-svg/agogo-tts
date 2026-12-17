@@ -889,20 +889,21 @@ textarea:focus {
 .icon-btn.danger:hover { border-color: var(--terracotta); color: var(--terracotta); }
 .icon-btn svg { width: 12px; height: 12px; }
 
-.lib-entry-head{display:flex;align-items:flex-start;gap:12px}
+.lib-entry-head{display:flex;align-items:center;gap:12px;min-width:0}
 .lib-copy{min-width:0;flex:1}
-.lib-player{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:12px;margin-top:12px;padding:9px 10px;border:1px solid var(--paper-edge);border-radius:10px;background:rgba(44,58,103,.025)}
-.lib-play-btn{min-height:34px;padding:0 12px;border:1px solid var(--indigo);border-radius:7px;background:var(--indigo);color:var(--paper);font:500 12px var(--font-sans);cursor:pointer}
+.lib-play-btn{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--paper-edge);border-radius:50%;background:var(--paper-deep);color:var(--indigo);font:600 15px var(--font-sans);cursor:pointer;transition:background 140ms ease,border-color 140ms ease,color 140ms ease}
+.lib-play-btn:hover{border-color:var(--indigo-soft);background:rgba(44,58,103,.07)}
 .lib-play-btn:disabled,.lib-action:disabled{opacity:.55;cursor:wait}
+.lib-player{margin:7px 0 0 50px;min-width:0}
 .lib-timeline{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
-.lib-seek{width:100%;min-width:0;accent-color:var(--indigo);cursor:pointer}
+.lib-seek{width:100%;min-width:0;height:4px;accent-color:var(--indigo);cursor:pointer}
 .lib-seek:disabled{opacity:.45;cursor:default}
-.lib-time{font-size:11px;color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:10px}
-.lib-action{min-height:31px;padding:0 11px;border:1px solid var(--paper-edge);border-radius:7px;background:var(--paper);color:var(--indigo);font:500 11.5px var(--font-sans);cursor:pointer}
-.lib-action:hover{border-color:var(--indigo-soft);background:rgba(44,58,103,.04)}
-.library-list li.is-playing .lib-play-btn{background:var(--ochre);border-color:var(--ochre);color:#18202c}
-@media(max-width:420px){.lib-player{grid-template-columns:56px minmax(0,1fr);gap:8px;padding:8px}.lib-timeline{grid-template-columns:minmax(0,1fr);gap:3px}.lib-time{text-align:right;font-size:10px}.lib-actions{gap:6px}.lib-action{padding:0 9px}}
+.lib-time{font-size:10.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0 0 50px}
+.lib-action{min-height:29px;padding:0 9px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--ink-faint);font:500 11px var(--font-sans);cursor:pointer}
+.lib-action:hover{border-color:var(--paper-edge);background:var(--paper-deep);color:var(--indigo)}
+.library-list li.is-playing .lib-play-btn{background:var(--indigo);border-color:var(--indigo);color:var(--paper)}
+@media(max-width:420px){.lib-entry-head{gap:9px}.lib-play-btn{width:36px;height:36px;flex-basis:36px}.lib-player,.lib-actions{margin-left:45px}.lib-timeline{gap:7px}.lib-time{font-size:10px}.lib-actions{gap:2px}.lib-action{padding:0 7px;font-size:10.5px}}
 
 .empty-state {
   text-align: center;
@@ -3640,7 +3641,7 @@ function updateLibraryPlayerUI(id) {
   const seek = row.querySelector('[data-libseek]');
   const time = row.querySelector('[data-libtime]');
   const playing = !audio.paused && !audio.ended;
-  if (play) { play.textContent = playing ? 'Pause' : 'Play'; play.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio'); }
+  if (play) { play.textContent = playing ? 'Ⅱ' : '▶'; play.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio'); }
   if (seek) {
     seek.max = Number.isFinite(audio.duration) && audio.duration > 0 ? String(audio.duration) : '0';
     seek.value = String(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
@@ -3723,30 +3724,30 @@ function renderLibrary() {
     const safeId = escapeHtml(String(item.id));
     li.innerHTML = `
       <div class="lib-entry-head">
+        ${hasAudio ? '<button class="lib-play-btn" type="button" data-libplay aria-label="Play audio">▶</button>' : ''}
         <div class="lib-copy">
           <div class="lib-text">${escapeHtml(text.slice(0, 140))}${text.length > 140 ? '…' : ''}</div>
-          <div class="lib-meta">${new Date(item.timestamp).toLocaleString()} · ${qualityLabel} · ${hasAudio ? 'Saved audio' : 'Text only'}</div>
+          <div class="lib-meta">${new Date(item.timestamp).toLocaleString()} · ${qualityLabel}${hasAudio ? '' : ' · Audio unavailable'}</div>
         </div>
       </div>
       ${hasAudio ? `
         <div class="lib-player" data-lib-player="${safeId}">
-          <button class="lib-play-btn" type="button" data-libplay aria-label="Play audio">Play</button>
           <div class="lib-timeline">
             <input class="lib-seek" type="range" min="0" max="0" step="0.05" value="0" data-libseek aria-label="Seek in recording" disabled>
             <span class="lib-time" data-libtime>0:00 / 0:00</span>
           </div>
         </div>
         <div class="lib-actions">
-          <button class="lib-action" type="button" data-edit-text>Rename / edit text</button>
+          <button class="lib-action" type="button" data-edit-text>Rename text</button>
           <button class="lib-action" type="button" data-lib-share>Share</button>
-          <button class="lib-action" type="button" data-lib-mp3>MP3</button>
-          <button class="lib-action" type="button" data-lib-wav>WAV</button>
+          <button class="lib-action" type="button" data-lib-mp3>Export MP3</button>
+          <button class="lib-action" type="button" data-lib-wav>Download WAV</button>
           <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete clip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
         </div>` : `
         <div class="lib-actions">
-          <button class="lib-action" type="button" data-edit-text>Rename / edit text</button>
+          <button class="lib-action" type="button" data-edit-text>Rename text</button>
           <button class="lib-action" type="button" data-reuse-id="${safeId}">Reuse text</button>
-          <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete entry"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
+          <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete entry"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1 1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
         </div>`}`;
     list.appendChild(li);
   });

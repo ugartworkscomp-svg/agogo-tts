@@ -513,7 +513,7 @@ main {
 }
 .sample-label { grid-column:1/-1;justify-self:start;font-size:12px;color:var(--ink-faint);margin:0 0 1px; }
 .sample-row .chip{width:100%;max-width:100%;justify-content:center;white-space:normal;text-align:center;line-height:1.25;}
-.sample-row .chip:nth-child(2){grid-column:1;grid-row:2}.sample-row .chip:nth-child(4){grid-column:2;grid-row:2}.sample-row .chip:nth-child(3){grid-column:1/-1;grid-row:3;width:auto;min-width:min(62%,240px);max-width:88%;}
+.sample-row .chip:nth-child(2){grid-column:1;grid-row:2}.sample-row .chip:nth-child(3){grid-column:2;grid-row:2}.sample-row .chip:nth-child(4){grid-column:1/-1;grid-row:3;width:auto;min-width:min(62%,240px);max-width:88%;}
 @media(max-width:520px){.sample-row{gap:6px 8px}.sample-row .chip{font-size:11.5px;min-height:34px;padding:6px 9px}.sample-row .chip:nth-child(3){min-width:64%;max-width:92%}}
 
 .chip {
@@ -1925,11 +1925,11 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
         <span class="ond-device-badge" id="source-badge" data-source="device">On this phone</span>
       </div>
 
-      <div class="sample-row" id="sample-row" aria-label="Try a sample sentence">
+      <div class="sample-row" id="sample-row" aria-label="Try three sample sentences">
         <span class="sample-label">Try text:</span>
-        <button class="chip" type="button" data-text="Moni bwenzi langa." aria-label="Try three-word sentence">Moni bwenzi langa</button>
-        <button class="chip" type="button" data-text="Lero tikuphunzira Chichewa limodzi." aria-label="Try four-word sentence">Lero tikuphunzira Chichewa limodzi</button>
-        <button class="chip" type="button" data-text="Zikomo kwambiri." aria-label="Try two-word sentence">Zikomo kwambiri</button>
+        <button class="chip" type="button" data-text="Mwana akuseka." aria-label="Try sample: Mwana akuseka">Mwana akuseka</button>
+        <button class="chip" type="button" data-text="Dzuwa likuwala." aria-label="Try sample: Dzuwa likuwala">Dzuwa likuwala</button>
+        <button class="chip" type="button" data-text="Ana akusewera panja lero." aria-label="Try four-word sample sentence">Ana akusewera panja lero</button>
       </div>
       <div class="textarea-wrap">
         <textarea id="tts-text" maxlength="600" spellcheck="false" autocapitalize="sentences" autocomplete="off" placeholder="Lembani mawu anu pano…" aria-label="Chichewa text to synthesise" lang="ny"></textarea>

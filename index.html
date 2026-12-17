@@ -1740,6 +1740,8 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
 @media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto}.library-list li{padding:14px 2px}.lib-actions{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.waveform,.waveform canvas{transition:none!important;animation:none!important}}
 </style>
+
+<style id="agogo-seasonal-detail">body.seasonal-christmas footer .credit::after{content:" ✦";color:var(--ochre-soft);font-size:10px;opacity:.85}</style>
 </head>
 <body>
 
@@ -4084,6 +4086,12 @@ $('clear-history').onclick = async () => {
   try { await clearAudioClips(); } catch (error) { diagnose('library.audio.clear.failed', 'Could not clear saved audio blobs.', error); showToast('Some saved audio could not be deleted.', 'warning'); return; }
   store.set('agogo_history', []); libraryItems = []; renderLibrary(); showToast('Audio history cleared.', 'info');
 };
+
+/* A restrained December detail for the Malawi festive season (1–25 December). */
+const localSeasonDate = new Date();
+if (localSeasonDate.getMonth() === 11 && localSeasonDate.getDate() >= 1 && localSeasonDate.getDate() <= 25) {
+  document.body.classList.add('seasonal-christmas');
+}
 
 /* INIT */
 textarea.dispatchEvent(new Event('input'));

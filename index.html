@@ -3690,11 +3690,14 @@ async function toggleLibraryPlayback(item, button) {
 async function withLibraryAudio(item, action, button) {
   if (!item?.audioSaved) return;
   const oldText = button?.textContent;
-  if (button) { button.disabled = true; if (action === 'mp3') button.textContent = 'Converting…'; }
+  if (button) { button.disabled = true; if (action === 'mp3' || action === 'share-mp3') button.textContent = action === 'share-mp3' ? 'Preparing…' : 'Converting…'; }
   try {
     const blob = await getAudioClip(item.id);
     if (!blob) throw new Error('The saved audio file is missing from this device.');
-    if (action === 'share') await shareAudioBlob(blob, item.text, 'wav');
+    if (action === 'share-mp3') {
+      const mp3Blob = await createMp3Blob(blob);
+      await shareAudioBlob(mp3Blob, item.text, 'mp3');
+    } else if (action === 'share') await shareAudioBlob(blob, item.text, 'wav');
     else if (action === 'wav') { downloadAudioBlob(blob, item.text, 'wav'); showToast('WAV downloaded.', 'success'); }
     else if (action === 'mp3') await exportMp3(blob, item.text, button);
   } catch (error) {
@@ -3739,8 +3742,8 @@ function renderLibrary() {
         </div>
         <div class="lib-actions">
           <button class="lib-action" type="button" data-edit-text>Rename text</button>
-          <button class="lib-action" type="button" data-lib-share>Share</button>
-          <button class="lib-action" type="button" data-lib-mp3>Export MP3</button>
+          <button class="lib-action" type="button" data-lib-share-mp3>Share MP3</button>
+          <button class="lib-action" type="button" data-lib-mp3>Download MP3</button>
           <button class="lib-action" type="button" data-lib-wav>Download WAV</button>
           <button class="icon-btn danger" type="button" data-del-id="${safeId}" aria-label="Delete clip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M5.5 4.5V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4.5"/></svg></button>
         </div>` : `
@@ -3760,10 +3763,10 @@ function renderLibrary() {
     const id = input.closest('li')?.dataset.itemId, audio = libraryAudioPlayers.get(String(id));
     if (audio && Number.isFinite(audio.duration)) { audio.currentTime = Number(input.value); updateLibraryPlayerUI(id); }
   }));
-  list.querySelectorAll('[data-lib-share], [data-lib-mp3], [data-lib-wav]').forEach(button => button.addEventListener('click', () => {
+  list.querySelectorAll('[data-lib-share-mp3], [data-lib-mp3], [data-lib-wav]').forEach(button => button.addEventListener('click', () => {
     const item = libraryItems.find(x => String(x.id) === button.closest('li')?.dataset.itemId);
     if (!item) return;
-    const action = button.hasAttribute('data-lib-share') ? 'share' : button.hasAttribute('data-lib-mp3') ? 'mp3' : 'wav';
+    const action = button.hasAttribute('data-lib-share-mp3') ? 'share-mp3' : button.hasAttribute('data-lib-mp3') ? 'mp3' : 'wav';
     withLibraryAudio(item, action, button);
   }));
   list.querySelectorAll('[data-reuse-id]').forEach(button => button.addEventListener('click', () => {

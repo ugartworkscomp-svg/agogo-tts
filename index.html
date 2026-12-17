@@ -1678,21 +1678,18 @@ nav.tabs button{padding:7px 10px;font-size:11.5px}
   nav.tabs button{min-height:36px;padding:6px 7px}
 }
 
-/* Gentle section-to-section scrolling; never forces a full-page lock. */
+/* Natural page scrolling: keep anchor offsets without snapping the page at section boundaries. */
 html{
   scroll-behavior:smooth;
-  scroll-snap-type:y proximity;
   scroll-padding-top:calc(var(--site-header-height, 82px) + 12px);
 }
 #tab-studio .studio-card,
 #tab-studio .audio-result,
 #tab-library,
 #tab-settings{
-  scroll-snap-align:start;
-  scroll-snap-stop:normal;
   scroll-margin-top:calc(var(--site-header-height, 82px) + 12px);
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* Keep Library search and filtering docked just below the sticky site header. */
 #tab-library .library-controls{

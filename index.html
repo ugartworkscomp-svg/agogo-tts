@@ -1550,8 +1550,31 @@ body[data-theme="dark"] .lib-player{background:rgba(174,189,242,.06);border-colo
 }
 @media(max-width:380px){.setting-group>.segmented button{font-size:10.5px;padding-inline:5px}.setting-label .muted{font-size:12px}}
 /* Compact, responsive library and player controls */
-.library-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;margin:14px 0}
-.library-controls input{width:100%;min-width:0;min-height:36px;height:36px;border:1px solid var(--paper-edge);border-radius:2px;background:var(--paper);color:var(--ink);padding:0 10px;font:12px var(--font-sans)}
+.library-controls{
+  position:sticky;
+  top:calc(var(--site-header-height, 82px) + 6px);
+  z-index:80;
+  display:grid;
+  grid-template-columns:minmax(180px, 340px) auto;
+  justify-content:start;
+  gap:8px;
+  align-items:center;
+  width:100%;
+  margin:14px 0;
+  padding:8px 0;
+  background:var(--paper);
+  isolation:isolate;
+}
+.library-controls input{
+  display:block;width:100%;min-width:0;min-height:40px;height:40px;
+  border:1px solid var(--paper-edge);border-radius:6px;
+  background:var(--paper-deep);color:var(--ink);padding:0 13px;
+  font:13px var(--font-sans);outline-offset:2px;
+  transition:border-color 140ms ease,box-shadow 140ms ease,background 140ms ease;
+}
+.library-controls input:hover{border-color:var(--indigo-soft)}
+.library-controls input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(44,58,103,.10);outline:none;background:var(--paper)}
+.library-controls input::placeholder{color:var(--ink-faint);opacity:.9}
 .library-filter-wrap{position:relative}
 .library-filter-btn{min-height:36px;height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--paper-edge);border-radius:2px;background:var(--paper-deep);color:var(--ink);font:500 11px var(--font-sans);cursor:pointer}
 .library-filter-btn:hover,.library-filter-btn[aria-expanded=true]{border-color:var(--indigo-soft);color:var(--indigo)}
@@ -1571,7 +1594,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .library-list li{display:block;overflow:hidden}
 .lib-actions{width:100%;min-width:0}
 .lib-action{max-width:100%;white-space:nowrap}
-@media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px}.library-filter-btn{padding:0 9px}.audio-header{align-items:flex-start}.audio-actions{width:100%;justify-content:flex-start}.audio-actions .btn-secondary{flex:1 1 auto;min-width:0}.lib-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lib-action{width:100%;min-width:0;padding:0 7px;font-size:10.5px}.lib-actions .icon-btn{justify-self:end}}
+@media(max-width:520px){.library-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px;top:calc(var(--site-header-height, 82px) + 4px)}.library-controls input{min-height:40px;height:40px}.library-filter-btn{padding:0 9px}.audio-header{align-items:flex-start}.audio-actions{width:100%;justify-content:flex-start}.audio-actions .btn-secondary{flex:1 1 auto;min-width:0}.lib-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lib-action{width:100%;min-width:0;padding:0 7px;font-size:10.5px}.lib-actions .icon-btn{justify-self:end}}
 body[data-theme="dark"] .robot-talker{background:transparent;border-color:transparent}
 body[data-theme="dark"] .orb-pencil-line{stroke:#85898F}
 body[data-theme="dark"] .orb-pencil-line.light{stroke:#C2C5C9}
@@ -1996,7 +2019,6 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
           <div class="filter-heading">Show</div>
           <button type="button" data-kind-option="all" aria-pressed="true">All recordings <span>✓</span></button>
           <button type="button" data-kind-option="audio" aria-pressed="false">With audio <span></span></button>
-          <button type="button" data-kind-option="text" aria-pressed="false">Text only <span></span></button>
         </div>
       </div>
     </div>

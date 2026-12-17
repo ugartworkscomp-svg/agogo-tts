@@ -1181,35 +1181,37 @@ footer .footer-links button:hover { color: var(--indigo); }
 
 /* Code block */
 .code-block {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   background: var(--paper-deep);
   border: 1px solid var(--paper-edge);
   border-radius: 6px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.7;
   color: var(--ink);
-  overflow-x: auto;
   margin-top: 8px;
-  position: relative;
-  white-space: pre;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .code-block .copy-hint {
-  position: absolute;
-  top: 8px;
-  right: 10px;
+  flex: 0 0 auto;
   font-family: var(--font-sans);
   font-size: 10px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
   background: var(--paper);
   border: 1px solid var(--paper-edge);
-  padding: 2px 6px;
+  padding: 4px 8px;
   border-radius: 3px;
   cursor: pointer;
   transition: color 140ms ease, border-color 140ms ease;
-  white-space: normal;
+  white-space: nowrap;
 }
 .code-block .copy-hint:hover { color: var(--indigo); border-color: var(--indigo-soft); }
 .code-block .copy-hint.copied { color: var(--malawi-green); border-color: var(--malawi-green); }
@@ -2179,19 +2181,17 @@ const MODALS = {
     html: `
       <div class="modal-section">
         <h3>Download</h3>
-        <p>The agogoTTS Android build bundles both voice models inside the app. No download wall on first launch. Works offline from install.</p>
-        <a class="download-row" href="#" onclick="showToast('APK link coming soon. This is a preview build.','info'); return false;">
+        <p>The Android app includes the Standard voice for offline use. High quality is available online.</p>
+        <a class="download-row" href="https://github.com/ugartworkscomp-svg/agogo-tts/releases/download/v1.1/agogoTTS.zip" target="_blank" rel="noopener">
           <span class="download-icon"><svg viewBox="0 0 20 20" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="2"/><path d="M9 14.8h2"/></svg></span>
           <div>
-            <div class="download-title">agogoTTS beta APK</div>
-            <div class="download-meta">~45 MB · Android 8.0+ · includes both models</div>
+            <div class="download-title">agogoTTS Android app</div>
+            <div class="download-meta">Version 1.1 · Download release ZIP</div>
           </div>
           <span class="download-arrow">↓</span>
         </a>
       </div>
       <div class="modal-section">
-        <h3>Download</h3>
-        <p><a class="btn-primary" href="https://github.com/ugartworkscomp-svg/agogo-tts/releases/download/v1.1/agogoTTS.zip">Download agogoTTS for Android</a></p>
         <h3>Install</h3>
         <ol>
           <li>Tap the download above.</li>
@@ -2220,10 +2220,6 @@ const MODALS = {
         </ol>
       </div>
       <div class="modal-section">
-        <h3>Why not the App Store?</h3>
-        <p>iOS doesn't allow sideloaded APK-style apps. A progressive web app installs faster, gets the same offline behavior, and works on iPhone and iPad without a developer account or review delay.</p>
-      </div>
-      <div class="modal-section">
         <h3>Offline use</h3>
         <p>After downloading the Standard voice, agogoTTS works offline. High quality requires an internet connection.</p>
       </div>
@@ -2237,14 +2233,14 @@ const MODALS = {
       <div class="modal-section">
         <h3>Install</h3>
         <p>Install <a href="https://f-droid.org/en/packages/com.termux/" target="_blank" rel="noopener">Termux from F-Droid</a>, open it, then run these two commands:</p>
-        <div class="code-block">curl -fLO https://raw.githubusercontent.com/ugartworkscomp-svg/agogo-tts/main/agogo-setup.sh<span class="copy-hint" data-copy>copy</span></div>
-        <div class="code-block">bash agogo-setup.sh<span class="copy-hint" data-copy>copy</span></div>
+        <div class="code-block">curl -fLO https://raw.githubusercontent.com/ugartworkscomp-svg/agogo-tts/main/agogo-setup.sh<button type="button" class="copy-hint" data-copy aria-label="Copy command">Copy</button></div>
+        <div class="code-block">bash agogo-setup.sh<button type="button" class="copy-hint" data-copy aria-label="Copy command">Copy</button></div>
       </div>
       <div class="modal-section">
         <h3>Speak</h3>
         <p>After installation, speak directly or save the recording as a WAV file:</p>
-        <div class="code-block">Agogo "Moni, muli bwanji?"<span class="copy-hint" data-copy>copy</span></div>
-        <div class="code-block">Agogo -o greeting.wav "Moni, muli bwanji?"<span class="copy-hint" data-copy>copy</span></div>
+        <div class="code-block">Agogo "Moni, muli bwanji?"<button type="button" class="copy-hint" data-copy aria-label="Copy command">Copy</button></div>
+        <div class="code-block">Agogo -o greeting.wav "Moni, muli bwanji?"<button type="button" class="copy-hint" data-copy aria-label="Copy command">Copy</button></div>
       </div>
       <div class="modal-section">
         <h3>Requirements</h3>
@@ -2559,7 +2555,39 @@ function openModal(name) {
 function closeModal() { modalOverlay.classList.remove('active'); document.body.style.overflow = ''; }
 document.querySelectorAll('[data-modal]').forEach(el => el.addEventListener('click', () => openModal(el.dataset.modal)));
 $('modal-close').addEventListener('click', closeModal);
-modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+modalOverlay.addEventListener('click', async (e) => {
+  if (e.target === modalOverlay) { closeModal(); return; }
+  const modalLink = e.target.closest('[data-modal-link]');
+  if (modalLink) {
+    e.preventDefault();
+    openModal(modalLink.dataset.modalLink);
+    return;
+  }
+  const copyButton = e.target.closest('[data-copy]');
+  if (copyButton) {
+    const block = copyButton.closest('.code-block');
+    const command = block ? Array.from(block.childNodes).filter(node => node !== copyButton).map(node => node.textContent || '').join('').trim() : '';
+    if (!command) { showToast('Nothing to copy.', 'warning'); return; }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(command);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = command; field.setAttribute('readonly', '');
+        field.style.position = 'fixed'; field.style.opacity = '0';
+        document.body.appendChild(field); field.select();
+        const copied = document.execCommand('copy'); field.remove();
+        if (!copied) throw new Error('Clipboard access was blocked.');
+      }
+      copyButton.classList.add('copied');
+      copyButton.textContent = 'Copied';
+      showToast('Command copied.', 'success', 1800);
+      setTimeout(() => { copyButton.classList.remove('copied'); copyButton.textContent = 'Copy'; }, 1800);
+    } catch (error) {
+      showToast('Could not copy automatically. Select and copy the command instead.', 'warning', 3500);
+    }
+  }
+});
 
 /* Textarea & Debug */
 const textarea = $('tts-text');

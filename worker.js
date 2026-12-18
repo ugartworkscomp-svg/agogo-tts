@@ -5,7 +5,7 @@ let initializationPromise = null;
 const post = (message, transfer) => self.postMessage(message, transfer || []);
 const describeError = error => ({ name: error?.name || 'Error', message: error?.message || String(error), stack: error?.stack || '', code: error?.code || 'INFERENCE_FAILED' });
 const ORT_VERSION = '1.31.1';
-const ORT_PROXY_BASE = `https://agogo-proxy.ugartworks-comp.workers.dev/runtime/${ORT_VERSION}/`;
+const ORT_PROXY_BASE = 'https://agogo-proxy.ugartworks-comp.workers.dev/runtime/';
 const ORT_SCRIPT = 'ort.webgpu.min.js';
 const MODEL_SIZES = { 'acoustic_g2p.onnx': 808335, 'vits_chichewa_int8.onnx': 38063398, 'vits_chichewa.onnx': 114024674 };
 const MODEL_DB = 'agogo-model-store-v1';

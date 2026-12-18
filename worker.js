@@ -251,7 +251,7 @@ async function synthesize(text, speed, stream = false, requestId = null) {
   let next = await iterator.next();
   while (!next.done) {
     const segment = next.value;
-    // In streaming mode, prepare the next clause on CPU while VITS computes
+    // In streaming mode, prepare the next clauseon CPU while VITS computes
     // the current clause on the GPU. The next() rejection is captured so it
     // cannot become an unhandled promise if inference fails first.
     const ahead = stream
@@ -468,7 +468,17 @@ async function initialize() {
 
 self.onmessage = async ({ data }) => {
   try {
-    if (data.type ==
-
---- TRUNCATED ---
-Response was ~6,169 tokens (limit: 6,000). Use more specific queries to reduce response size.
+    if (data.type === 'init') {
+      self.__agogoConfig = data.config;
+      if (!initializationPromise) initializationPromise = initialize().catch(error => { initializationPromise = null; throw error; });
+      await initializationPromise;
+    } else if (data.type === 'speak') {
+      if (!vits) throw new Error('The voice model is not ready.');
+      const result = await synthesize(data.text, data.speed, !!data.stream, data.id);
+      post({ type: 'audio', id: data.id, wav: result.wav });
+    }
+  } catch (error) {
+    const detail = describeError(error);
+    post({ type: 'error', id: data.id, code: detail.code, message: detail.message, stack: detail.stack, name: detail.name });
+  }
+};

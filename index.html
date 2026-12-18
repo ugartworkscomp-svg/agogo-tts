@@ -1742,6 +1742,117 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
 </style>
 
 <style id="agogo-seasonal-detail">body.seasonal-christmas footer .credit::after{content:" ✦";color:var(--ochre-soft);font-size:10px;opacity:.85}</style>
+
+<style id="agogo-release-interface-fixes">
+.app-dialog-overlay{position:fixed;inset:0;z-index:260;display:none;place-items:center;padding:20px;background:rgba(15,20,32,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.app-dialog-overlay.active{display:grid}
+.app-dialog{width:min(100%,430px);padding:25px 24px 20px;background:var(--paper);color:var(--ink);border:1px solid var(--paper-edge);box-shadow:0 24px 80px rgba(0,0,0,.26)}
+.app-dialog-kicker{margin-bottom:8px;color:var(--ochre-deep);font:600 9px/1.3 var(--font-sans);letter-spacing:.16em}
+.app-dialog h2{margin:0 32px 8px 0;color:var(--indigo);font:500 23px/1.2 var(--font-serif)}
+.app-dialog p{margin:0;color:var(--ink-soft);font:13px/1.6 var(--font-sans);white-space:pre-wrap}
+.app-dialog input{display:block;width:100%;min-height:42px;margin-top:16px;padding:9px 11px;border:1px solid var(--paper-edge);background:var(--paper-deep);color:var(--ink);font:13px var(--font-sans);outline-offset:2px}
+.app-dialog input[hidden]{display:none}
+.app-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:21px}
+.app-dialog-actions button{min-height:36px;padding:0 14px;border:1px solid var(--paper-edge);background:var(--paper-deep);color:var(--ink-soft);font:600 11.5px var(--font-sans);cursor:pointer}
+.app-dialog-actions .app-dialog-accept{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.app-dialog-actions .app-dialog-accept.is-danger{background:#9f3f35;border-color:#9f3f35}
+
+/* Compact search, filter and result count. */
+#tab-library .library-controls{display:grid;grid-template-columns:minmax(0,340px) auto minmax(0,1fr);align-items:center;gap:9px;margin:0 0 14px;padding:9px 0 10px;position:sticky;top:var(--site-header-height,82px);z-index:80;background:var(--paper);border-bottom:1px solid var(--paper-edge)}
+.library-search-wrap{position:relative;display:flex;align-items:center;min-width:0}
+.library-search-icon{position:absolute;left:11px;color:var(--ink-faint);pointer-events:none}
+#tab-library .library-search-wrap input{width:100%;min-width:0;height:38px;min-height:38px;padding:0 36px 0 34px;border:1px solid var(--paper-edge);border-radius:2px;background:var(--paper-deep);color:var(--ink);font:12px var(--font-sans)}
+#tab-library .library-search-wrap input:focus{border-color:var(--indigo-soft);background:var(--paper)}
+.library-search-clear{position:absolute;right:5px;top:4px;width:29px;height:29px;min-height:29px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink-faint);font:20px/1 var(--font-sans);cursor:pointer}
+.library-search-clear[hidden]{display:none}
+.library-filter-wrap{position:relative;min-width:0}
+.library-filter-btn{height:36px;min-height:36px;padding:0 10px;gap:7px;border:1px solid var(--paper-edge);background:var(--paper-deep);color:var(--ink);font:600 11px var(--font-sans);white-space:nowrap}
+.library-filter-value{padding-left:7px;border-left:1px solid var(--paper-edge);color:var(--ink-faint);font-weight:400}
+.library-filter-menu{top:calc(100% + 7px);width:210px;padding:6px;border:1px solid var(--paper-edge);border-radius:2px;background:var(--paper-deep);box-shadow:0 12px 28px rgba(20,25,35,.16)}
+.library-filter-menu button{min-height:36px;width:100%;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;background:transparent;color:var(--ink);border:0;text-align:left;font:12px var(--font-sans)}
+.library-filter-menu button[aria-pressed=true]{background:rgba(44,58,103,.1);color:var(--indigo)}
+.library-count{justify-self:end;color:var(--ink-faint);font:10.5px var(--font-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Custom audio transport with a decoded waveform and seek control. */
+.lib-player{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 0;min-width:0}
+.lib-play-btn{width:34px;height:34px;min-height:34px;display:grid;place-items:center;border:1px solid var(--paper-edge);border-radius:2px;background:var(--paper-deep);color:var(--indigo);font:600 13px var(--font-sans);cursor:pointer}
+.lib-play-btn:hover,.library-list li.is-playing .lib-play-btn{background:var(--indigo);border-color:var(--indigo);color:var(--paper)}
+.lib-play-btn:disabled{opacity:.55;cursor:wait}
+.lib-track{position:relative;min-width:0;height:36px;display:flex;align-items:center}
+.lib-wave{position:absolute;inset:0;width:100%;height:36px;display:block;pointer-events:none}
+.lib-seek{position:relative;z-index:1;width:100%;height:34px;min-width:0;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+.lib-seek:disabled{opacity:.35;cursor:default}
+.lib-seek::-webkit-slider-runnable-track{height:4px;background:transparent;border:0}
+.lib-seek::-moz-range-track{height:4px;background:transparent;border:0}
+.lib-seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-3px;border:2px solid var(--paper);border-radius:50%;background:var(--indigo);box-shadow:0 0 0 1px var(--indigo)}
+.lib-seek::-moz-range-thumb{width:8px;height:8px;border:2px solid var(--paper);border-radius:50%;background:var(--indigo);box-shadow:0 0 0 1px var(--indigo)}
+.lib-time{min-width:74px;color:var(--ink-faint);font:10px var(--font-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0 0;min-width:0}
+.lib-action{min-height:30px;padding:0 8px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink-faint);font:500 10.5px var(--font-sans);cursor:pointer}
+.lib-action:hover{border-color:var(--paper-edge);background:var(--paper-deep);color:var(--indigo)}
+.lib-actions .icon-btn{margin-left:auto;flex:none}
+.lib-entry-head{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.lib-copy{min-width:0;flex:1}
+.lib-text{overflow-wrap:anywhere}
+.lib-meta{margin-top:4px;font-size:10.5px;color:var(--ink-faint)}
+.library-list li{padding:16px 2px;min-width:0}
+@media(max-width:560px){
+  #tab-library .library-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .library-count{grid-column:1/-1;justify-self:end}
+  .library-filter-btn{padding:0 8px;gap:5px}
+  .library-filter-value{display:none}
+  .lib-player{grid-template-columns:34px minmax(0,1fr);gap:8px}
+  .lib-time{grid-column:2;justify-self:end}
+  .lib-track{grid-column:2;grid-row:1}
+  .lib-play-btn{grid-column:1;grid-row:1;align-self:center}
+  .lib-actions{gap:2px}
+  .lib-action{padding:0 6px;font-size:10px}
+}
+@media(max-width:360px){.lib-actions{gap:1px}.lib-action{padding-inline:5px}.lib-time{font-size:9px}}
+
+/* Settings controls use available width rather than fixed device-class stacking. */
+#tab-settings{width:100%;max-width:900px;margin-inline:auto;padding-bottom:24px}
+#tab-settings>.setting-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;gap:8px clamp(14px,3vw,26px);padding:13px 0}
+#tab-settings .setting-label{min-width:0;flex:initial;width:auto}
+#tab-settings .setting-label .muted{max-width:500px;line-height:1.4;margin-top:2px}
+#tab-settings .setting-group>.segmented{width:100%;min-width:0;max-width:340px;display:flex;flex-wrap:nowrap;overflow:visible}
+#tab-settings .setting-group>.segmented button{flex:1 1 0;min-width:0;padding:7px 8px;white-space:nowrap;font-size:11.5px}
+#tab-settings .setting-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;min-width:0}
+#tab-settings .setting-actions .status-ok{font-size:11px;text-align:right}
+#tab-settings .setting-actions .btn-secondary{flex:none}
+#tab-settings>.setting-group:last-child>.btn-secondary{justify-self:end}
+@media(max-width:560px){
+  #tab-settings>.setting-group{grid-template-columns:minmax(0,1fr) minmax(0,54%);gap:7px 10px;padding:11px 0}
+  #tab-settings .setting-group>.segmented{grid-column:2;grid-row:1/span 2;align-self:center}
+  #tab-settings .setting-label{grid-column:1;grid-row:1/span 2}
+  #tab-settings .setting-label .muted{font-size:11px;line-height:1.35}
+  #tab-settings .setting-actions{grid-column:1/-1;justify-content:space-between}
+}
+@media(max-width:420px){
+  #tab-settings>.setting-group{grid-template-columns:1fr;gap:6px;padding:12px 0}
+  #tab-settings .setting-group>.segmented{grid-column:1;grid-row:auto;max-width:100%}
+  #tab-settings .setting-label{grid-column:1;grid-row:auto}
+  #tab-settings .setting-actions{grid-column:1}
+}
+@media(min-width:561px) and (max-width:700px){
+  #tab-settings>.setting-group{grid-template-columns:minmax(0,1fr) minmax(250px,42%)}
+}
+
+/* Dark mode footer keeps its contrast while preserving the paper palette. */
+body[data-theme="dark"] footer{background:#172137;color:#e5e8f0;border-top:1px solid #35435f}
+body[data-theme="dark"] footer .footer-links button{color:#e5e8f0;text-decoration-color:#75809a}
+body[data-theme="dark"] footer .footer-links button:hover{color:#f0cf8a}
+body[data-theme="dark"] footer .credit{color:#f0cf8a}
+body[data-theme="dark"] footer .footer-right{color:#c4cada}
+body[data-theme="dark"] .app-dialog{background:var(--paper-deep);border-color:#3a465c}
+body[data-theme="dark"] .app-dialog h2{color:#c2cef7}
+body[data-theme="dark"] .app-dialog p{color:#d0d5e1}
+body[data-theme="dark"] .app-dialog input{background:#141d2e;border-color:#46536c;color:#f2f1ed}
+body[data-theme="dark"] .app-dialog-actions button{background:#202b40;border-color:#44516c;color:#d9deea}
+body[data-theme="dark"] .app-dialog-actions .app-dialog-accept{background:#53689f;border-color:#53689f;color:#fff}
+@media(prefers-reduced-motion:reduce){.app-dialog-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
+</style>
+
 </head>
 <body>
 
@@ -2022,19 +2133,24 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
     <h2 style="font-style:italic;font-weight:400;color:var(--indigo);">Library</h2>
     <p style="font-size:13px;color:var(--ink-faint);margin-top:6px;">Your recordings are saved on this device. They stay here until you delete them.</p>
     <div class="library-controls">
-      <input id="library-search" type="search" placeholder="Search recordings…" aria-label="Search saved recordings">
+      <div class="library-search-wrap">
+        <svg class="library-search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8"/><path d="m13.2 13.2 4 4"/></svg>
+        <input id="library-search" type="search" placeholder="Search your recordings" aria-label="Search saved recordings" enterkeyhint="search" autocomplete="off">
+        <button class="library-search-clear" id="library-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+      </div>
       <div class="library-filter-wrap">
         <button class="library-filter-btn" id="library-filter" type="button" aria-expanded="false" aria-controls="library-filter-menu">
           <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M4.5 9h9M7 13.5h4"/></svg>
-          <span>Sort</span>
+          <span>Sort</span><span class="library-filter-value" id="library-filter-value">Newest</span>
         </button>
         <div class="library-filter-menu" id="library-filter-menu" hidden>
-          <div class="filter-heading">Sort by</div>
+          <div class="filter-heading">Sort recordings</div>
           <button type="button" data-sort-option="newest" aria-pressed="true">Newest first <span>✓</span></button>
           <button type="button" data-sort-option="oldest" aria-pressed="false">Oldest first <span></span></button>
           <button type="button" data-sort-option="az" aria-pressed="false">Text A–Z <span></span></button>
         </div>
       </div>
+      <span class="library-count" id="library-count" aria-live="polite"></span>
     </div>
     <ul class="library-list" id="library-list"></ul>
     <p id="library-empty" class="empty-state">Your Library is empty. Generate speech in Studio to save your first recording.</p>
@@ -2073,8 +2189,10 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
         <div>Storage</div>
         <div class="muted" id="storage-detail">Calculating…</div>
       </div>
-      <span class="status-ok" id="model-status">Checking voice data</span>
-      <button class="btn-secondary" id="clear-cache">Clear cache</button>
+      <div class="setting-actions">
+        <span class="status-ok" id="model-status">Checking voice data</span>
+        <button class="btn-secondary" id="clear-cache">Clear cache</button>
+      </div>
     </div>
 
     <div class="setting-group">
@@ -2127,6 +2245,19 @@ body[data-theme="dark"] .robot-talker{color:var(--ink);--fill-accent:#8aa9e8}
      ═══════════════════════════════════════════════════════ -->
 <div class="update-bar" id="notice-bar" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-btn">Refresh</button></div>
 <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<div class="app-dialog-overlay" id="app-dialog-overlay" aria-hidden="true">
+  <section class="app-dialog" role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message">
+    <div class="app-dialog-kicker">AGOGO TTS</div>
+    <h2 id="app-dialog-title">Confirm action</h2>
+    <p id="app-dialog-message"></p>
+    <input id="app-dialog-input" type="text" autocomplete="off" hidden>
+    <div class="app-dialog-actions">
+      <button class="app-dialog-cancel" id="app-dialog-cancel" type="button">Cancel</button>
+      <button class="app-dialog-accept" id="app-dialog-accept" type="button">Continue</button>
+    </div>
+  </section>
+</div>
 
 <script>
 /* agogoTTS Graphite Orb — production assistant visualiser.
@@ -2572,6 +2703,63 @@ function nextToast() {
     el.addEventListener('animationend', finish, { once: true }); setTimeout(finish, 400);
   }, item.duration);
 }
+
+/* Custom in-app dialogs; never open browser-native confirmation or prompt surfaces. */
+const appDialogOverlay = $('app-dialog-overlay');
+const appDialogTitle = $('app-dialog-title');
+const appDialogMessage = $('app-dialog-message');
+const appDialogInput = $('app-dialog-input');
+const appDialogCancel = $('app-dialog-cancel');
+const appDialogAccept = $('app-dialog-accept');
+let appDialogResolve = null, appDialogPreviousFocus = null, appDialogPreviousOverflow = '';
+function finishAppDialog(value) {
+  if (!appDialogResolve) return;
+  appDialogOverlay.classList.remove('active');
+  appDialogOverlay.setAttribute('aria-hidden','true');
+  document.body.style.overflow = appDialogPreviousOverflow;
+  const resolve = appDialogResolve;
+  appDialogResolve = null;
+  resolve(value);
+  if (appDialogPreviousFocus?.isConnected) appDialogPreviousFocus.focus();
+}
+function openAppDialog({title,message,mode='confirm',initial='',accept='Continue',danger=false}) {
+  if (appDialogResolve) finishAppDialog(null);
+  appDialogPreviousFocus = document.activeElement;
+  appDialogPreviousOverflow = document.body.style.overflow;
+  appDialogTitle.textContent = title || 'Confirm action';
+  appDialogMessage.textContent = message || '';
+  appDialogInput.value = String(initial || '');
+  appDialogInput.hidden = mode !== 'prompt';
+  appDialogAccept.textContent = accept;
+  appDialogAccept.classList.toggle('is-danger',!!danger);
+  appDialogOverlay.classList.add('active');
+  appDialogOverlay.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+  return new Promise(resolve => {
+    appDialogResolve = resolve;
+    requestAnimationFrame(() => (mode === 'prompt' ? appDialogInput : appDialogAccept).focus());
+  });
+}
+function showAppConfirm(title,message,accept='Continue',danger=false) {
+  return openAppDialog({title,message,mode:'confirm',accept,danger}).then(value => value === true);
+}
+function showAppPrompt(title,message,initial='') {
+  return openAppDialog({title,message,mode:'prompt',initial,accept:'Save'}).then(value => value === null ? null : String(value));
+}
+appDialogCancel.addEventListener('click',() => finishAppDialog(null));
+appDialogAccept.addEventListener('click',() => finishAppDialog(appDialogInput.hidden ? true : appDialogInput.value));
+appDialogOverlay.addEventListener('click',event => { if (event.target === appDialogOverlay) finishAppDialog(null); });
+document.addEventListener('keydown',event => {
+  if (!appDialogResolve) return;
+  if (event.key === 'Escape') { event.preventDefault(); finishAppDialog(null); }
+  else if (event.key === 'Enter' && !appDialogInput.hidden && document.activeElement === appDialogInput) { event.preventDefault(); finishAppDialog(appDialogInput.value); }
+  else if (event.key === 'Tab') {
+    const focusables = [appDialogCancel, ...(appDialogInput.hidden ? [] : [appDialogInput]), appDialogAccept];
+    const first = focusables[0], last = focusables[focusables.length-1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
 
 /* Tabs & Menu */
 const tabButtons = document.querySelectorAll('nav.tabs button');
@@ -3059,7 +3247,7 @@ $('download-cancel').addEventListener('click', () => { if (dlCtl) dlCtl.abort();
 
 function getEngine() {
   if (engine) return engine;
-  const w = new Worker('worker.js?v=18'), pending = new Map();
+  const w = new Worker('worker.js'), pending = new Map();
   let settled = false;
   const ready = new Promise((res, rej) => {
     const failInit = (error) => {
@@ -3792,6 +3980,7 @@ if (!Array.isArray(libraryItems)) libraryItems = [];
 const AUDIO_DB = 'agogo-audio-library-v1';
 const libraryAudioUrls = new Map();
 const libraryAudioPlayers = new Map();
+const libraryWavePeaks = new Map();
 let activeLibraryAudioId = null;
 function openAudioDB() {
   return new Promise((resolve, reject) => {
@@ -3845,6 +4034,64 @@ async function addToLibrary(text, blob) {
 function findLibraryRow(id) {
   return [...$('library-list').querySelectorAll('li[data-item-id]')].find(row => row.dataset.itemId === String(id)) || null;
 }
+function drawLibraryWaveform(row) {
+  const canvas = row?.querySelector('[data-libwave]');
+  if (!canvas) return;
+  const id = String(row.dataset.itemId);
+  const peaks = libraryWavePeaks.get(id) || [];
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = Math.max(1,Math.round((rect.width || canvas.clientWidth || 260)*dpr));
+  const height = Math.max(1,Math.round((rect.height || 36)*dpr));
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0,0,width,height);
+  const audio = libraryAudioPlayers.get(id);
+  const progress = audio && Number.isFinite(audio.duration) && audio.duration > 0 ? Math.max(0,Math.min(1,audio.currentTime/audio.duration)) : 0;
+  const count = peaks.length || 64, step = width/count, barWidth = Math.max(1,Math.min(2.2*dpr,step*.58));
+  const styles = getComputedStyle(document.body);
+  const played = styles.getPropertyValue('--ochre').trim() || '#C8943E';
+  const idle = styles.getPropertyValue('--indigo-soft').trim() || '#4A5A8C';
+  for (let i=0;i<count;i++) {
+    const peak = peaks[i] ?? .08;
+    const barHeight = Math.max(2*dpr,(.12 + peak*.78)*height);
+    ctx.fillStyle = i/count <= progress ? played : idle;
+    ctx.globalAlpha = peaks.length ? .86 : .24;
+    ctx.fillRect(Math.round(i*step+(step-barWidth)/2),Math.round((height-barHeight)/2),barWidth,Math.ceil(barHeight));
+  }
+  ctx.globalAlpha = 1;
+}
+async function buildLibraryWaveform(id,blob) {
+  if (libraryWavePeaks.has(String(id))) return;
+  const buffer = await blob.arrayBuffer();
+  const view = new DataView(buffer);
+  if (buffer.byteLength < 44 || view.getUint32(0,false) !== 0x52494646 || view.getUint32(8,false) !== 0x57415645) return;
+  let format=0,channels=0,bits=0,dataOffset=-1,dataBytes=0;
+  for (let offset=12;offset+8<=view.byteLength;) {
+    const chunk=String.fromCharCode(view.getUint8(offset),view.getUint8(offset+1),view.getUint8(offset+2),view.getUint8(offset+3));
+    const size=view.getUint32(offset+4,true);
+    if (chunk==='fmt ' && size>=16 && offset+24<=view.byteLength) {
+      format=view.getUint16(offset+8,true); channels=view.getUint16(offset+10,true); bits=view.getUint16(offset+22,true);
+    } else if (chunk==='data') { dataOffset=offset+8; dataBytes=Math.min(size,view.byteLength-dataOffset); break; }
+    offset += 8 + size + (size & 1);
+  }
+  if (format!==1 || bits!==16 || !channels || dataOffset<0) return;
+  const frameBytes=channels*2, frames=Math.floor(dataBytes/frameBytes);
+  if (!frames) return;
+  const count=72, peaks=new Array(count);
+  for (let bin=0;bin<count;bin++) {
+    const first=Math.floor(bin*frames/count), last=Math.max(first+1,Math.floor((bin+1)*frames/count));
+    const stride=Math.max(1,Math.floor((last-first)/220));
+    let peak=0;
+    for(let frame=first;frame<last;frame+=stride) {
+      const base=dataOffset+frame*frameBytes;
+      for(let channel=0;channel<channels;channel++) peak=Math.max(peak,Math.abs(view.getInt16(base+channel*2,true)/32768));
+    }
+    peaks[bin]=Math.sqrt(peak);
+  }
+  libraryWavePeaks.set(String(id),peaks);
+}
 function updateLibraryPlayerUI(id) {
   const row = findLibraryRow(id), audio = libraryAudioPlayers.get(String(id));
   if (!row || !audio) return;
@@ -3852,14 +4099,15 @@ function updateLibraryPlayerUI(id) {
   const seek = row.querySelector('[data-libseek]');
   const time = row.querySelector('[data-libtime]');
   const playing = !audio.paused && !audio.ended;
-  if (play) { play.textContent = playing ? 'Ⅱ' : '▶'; play.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio'); }
+  if (play) { play.textContent = playing ? 'Ⅱ' : '▶'; play.setAttribute('aria-label', playing ? 'Pause recording' : 'Play recording'); }
   if (seek) {
     seek.max = Number.isFinite(audio.duration) && audio.duration > 0 ? String(audio.duration) : '0';
     seek.value = String(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
     seek.disabled = !(Number.isFinite(audio.duration) && audio.duration > 0);
   }
-  if (time) time.textContent = `${formatDuration(audio.currentTime || 0)} / ${formatDuration(audio.duration || 0)}`;
+  if (time) time.textContent = formatDuration(audio.currentTime || 0) + ' / ' + formatDuration(audio.duration || 0);
   row.classList.toggle('is-playing', playing);
+  drawLibraryWaveform(row);
 }
 async function getLibraryAudio(item) {
   const id = String(item.id);
@@ -3870,6 +4118,7 @@ async function getLibraryAudio(item) {
   let url = libraryAudioUrls.get(id);
   if (!url) { url = URL.createObjectURL(blob); libraryAudioUrls.set(id, url); }
   audio = new Audio(url);
+  void buildLibraryWaveform(id,blob).then(() => updateLibraryPlayerUI(id)).catch(error => diagnose('library.waveform.failed', `clip=${id}`, error));
   audio.loop = false;
   audio.preload = 'metadata';
   audio.playbackRate = currentSpeed;
@@ -3920,12 +4169,17 @@ async function withLibraryAudio(item, action, button) {
 }
 function renderLibrary() {
   const list = $('library-list'); list.innerHTML = '';
-  const query = ($('library-search')?.value || '').trim().toLocaleLowerCase();
+  const search = $('library-search');
+  const query = (search?.value || '').trim().toLocaleLowerCase();
+  const clearSearch = $('library-search-clear');
+  if (clearSearch) clearSearch.hidden = !query;
   const sort = librarySort;
   let visibleItems = libraryItems.filter(item => String(item.text || '').toLocaleLowerCase().includes(query));
   if (sort === 'oldest') visibleItems.sort((a,b) => a.timestamp-b.timestamp);
   else if (sort === 'az') visibleItems.sort((a,b) => String(a.text||'').localeCompare(String(b.text||'')));
   else visibleItems.sort((a,b) => b.timestamp-a.timestamp);
+  const count = $('library-count');
+  if (count) count.textContent = libraryItems.length ? `${visibleItems.length} of ${libraryItems.length} recordings` : '';
   $('library-empty').style.display = visibleItems.length ? 'none' : 'block';
   if (!visibleItems.length && libraryItems.length) $('library-empty').textContent = 'No recordings match your search.';
   else $('library-empty').textContent = 'Your Library is empty. Generate speech in Studio to save your first recording.';
@@ -3938,7 +4192,6 @@ function renderLibrary() {
     const safeId = escapeHtml(String(item.id));
     li.innerHTML = `
       <div class="lib-entry-head">
-        ${hasAudio ? '<button class="lib-play-btn" type="button" data-libplay aria-label="Play audio">▶</button>' : ''}
         <div class="lib-copy">
           <div class="lib-text">${escapeHtml(text.slice(0, 140))}${text.length > 140 ? '…' : ''}</div>
           <div class="lib-meta">${new Date(item.timestamp).toLocaleString()} · ${qualityLabel}${hasAudio ? '' : ' · Audio unavailable'}</div>
@@ -3946,10 +4199,12 @@ function renderLibrary() {
       </div>
       ${hasAudio ? `
         <div class="lib-player" data-lib-player="${safeId}">
-          <div class="lib-timeline">
+          <button class="lib-play-btn" type="button" data-libplay aria-label="Play recording">▶</button>
+          <div class="lib-track">
+            <canvas class="lib-wave" data-libwave width="360" height="36" aria-hidden="true"></canvas>
             <input class="lib-seek" type="range" min="0" max="0" step="0.05" value="0" data-libseek aria-label="Seek in recording" disabled>
-            <span class="lib-time" data-libtime>0:00 / 0:00</span>
           </div>
+          <span class="lib-time" data-libtime>0:00 / 0:00</span>
         </div>
         <div class="lib-actions">
           <button class="lib-action" type="button" data-edit-text>Rename text</button>
@@ -3984,20 +4239,22 @@ function renderLibrary() {
     const item = libraryItems.find(x => String(x.id) === button.dataset.reuseId); if (!item) return;
     textarea.value = String(item.text || ''); textarea.dispatchEvent(new Event('input')); switchTab('studio'); textarea.focus();
   }));
-  list.querySelectorAll('[data-edit-text]').forEach(button => button.addEventListener('click', () => {
+  list.querySelectorAll('[data-edit-text]').forEach(button => button.addEventListener('click', async () => {
     const id = button.closest('li')?.dataset.itemId, item = libraryItems.find(x => String(x.id) === id); if (!item) return;
-    const updated = prompt('Edit the text for this recording. The audio file itself will remain unchanged.', String(item.text || ''));
+    const updated = await showAppPrompt('Edit recording text', 'The audio stays unchanged. Only the Library label will be updated.', String(item.text || ''));
     if (updated === null) return;
     const clean = updated.trim(); if (!clean) { showToast('Recording text cannot be empty.', 'warning'); return; }
     item.text = clean; store.set('agogo_history', libraryItems); renderLibrary(); showToast('Recording text updated.', 'success');
   }));
   list.querySelectorAll('[data-del-id]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.delId, item = libraryItems.find(x => String(x.id) === id);
+    if (!(await showAppConfirm('Delete recording?', 'This will permanently remove this saved recording from this device.', 'Delete', true))) return;
     const audio = libraryAudioPlayers.get(id); if (audio) { audio.pause(); audio.src = ''; libraryAudioPlayers.delete(id); }
     libraryItems = libraryItems.filter(x => String(x.id) !== id); store.set('agogo_history', libraryItems);
     if (item?.audioSaved) await deleteAudioClip(id).catch(error => diagnose('library.audio.delete.failed', `clip=${id}`, error));
     const url = libraryAudioUrls.get(id); if (url) URL.revokeObjectURL(url); libraryAudioUrls.delete(id);
     if (activeLibraryAudioId === id) activeLibraryAudioId = null;
+    libraryWavePeaks.delete(id);
     renderLibrary(); showToast('Clip deleted.', 'info');
   }));
 }
@@ -4012,12 +4269,17 @@ libraryFilterButton.addEventListener('click', () => {
 libraryFilterMenu.querySelectorAll('[data-sort-option]').forEach(button => button.addEventListener('click', () => {
   librarySort = button.dataset.sortOption;
   libraryFilterMenu.querySelectorAll('[data-sort-option]').forEach(item => { const active = item === button; item.setAttribute('aria-pressed', String(active)); item.lastElementChild.textContent = active ? '✓' : ''; });
+  const labels = { newest: 'Newest', oldest: 'Oldest', az: 'A–Z' };
+  $('library-filter-value').textContent = labels[librarySort] || 'Newest';
+  libraryFilterButton.setAttribute('aria-expanded','false');
+  libraryFilterMenu.hidden = true;
   renderLibrary();
 }));
 document.addEventListener('click', event => {
   if (!event.target.closest('.library-filter-wrap')) { libraryFilterButton.setAttribute('aria-expanded', 'false'); libraryFilterMenu.hidden = true; }
 });
 $('library-search').addEventListener('input', renderLibrary);
+$('library-search-clear').addEventListener('click', () => { $('library-search').value = ''; renderLibrary(); $('library-search').focus(); });
 
 
 // Storage accounting and model-cache management. Browser quota is origin-wide;
@@ -4064,7 +4326,7 @@ async function updateStorageInfo() {
 $('clear-cache').addEventListener('click', async () => {
   const button = $('clear-cache');
   if (dlCtl) { showToast('Cancel the active model download before clearing storage.', 'warning'); return; }
-  if (!confirm('Delete downloaded voice models, resumable download parts and ONNX Runtime cache? Your saved audio history and app will remain.')) return;
+  if (!(await showAppConfirm('Clear downloaded voice data?', 'Downloaded voice models, resumable download parts and the ONNX Runtime cache will be removed. Your saved audio history and app will remain.', 'Clear data', true))) return;
   button.disabled = true; button.textContent = 'Clearing…';
   try {
     disposeEngine('Model cache cleared.');
@@ -4078,9 +4340,9 @@ $('clear-cache').addEventListener('click', async () => {
 updateStorageInfo();
 if (navigator.storage?.addEventListener) navigator.storage.addEventListener('change', updateStorageInfo);
 $('clear-history').onclick = async () => {
-  if (!confirm('Delete all saved audio and history from this device?')) return;
+  if (!(await showAppConfirm('Clear Library history?', 'All saved recordings and their audio files will be permanently removed from this device.', 'Clear history', true))) return;
   for (const player of libraryAudioPlayers.values()) { player.pause(); player.src = ''; }
-  libraryAudioPlayers.clear(); activeLibraryAudioId = null;
+  libraryAudioPlayers.clear(); libraryWavePeaks.clear(); activeLibraryAudioId = null;
   for (const url of libraryAudioUrls.values()) URL.revokeObjectURL(url);
   libraryAudioUrls.clear();
   try { await clearAudioClips(); } catch (error) { diagnose('library.audio.clear.failed', 'Could not clear saved audio blobs.', error); showToast('Some saved audio could not be deleted.', 'warning'); return; }
@@ -4110,7 +4372,7 @@ renderLibrary();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=617', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=618', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch(error => console.warn('[agogoTTS] Offline support registration failed:', error));
   });

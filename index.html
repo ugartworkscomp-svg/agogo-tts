@@ -2839,6 +2839,11 @@ document.addEventListener('keydown',event => {
 const tabButtons = document.querySelectorAll('nav.tabs button');
 const panels = { studio: $('tab-studio'), library: $('tab-library'), settings: $('tab-settings') };
 function switchTab(name) {
+  // Leaving Studio discards its unsent text; Library recordings remain saved.
+  if (name !== 'studio' && panels.studio.classList.contains('active')) {
+    textarea.value = '';
+    textarea.dispatchEvent(new Event('input'));
+  }
   tabButtons.forEach(b => { b.classList.toggle('active', b.dataset.tab === name); b.setAttribute('aria-selected', b.dataset.tab === name); });
   Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
 }
@@ -3934,9 +3939,6 @@ $('generate-btn').addEventListener('click', async () => {
     showGenerationProgress('Voice generated successfully', 100, false);
     setStatus('Ready. Tap Play to listen.', 'green');
     await addToLibrary(text, blob);
-    // Keep the generated audio and text in Library, but reset the Studio input.
-    textarea.value = '';
-    textarea.dispatchEvent(new Event('input'));
     updateProcessingModeUI();
     // Attempt autoplay for familiar behaviour, but retain the ready player if
     // the browser blocks playback after asynchronous inference has completed.

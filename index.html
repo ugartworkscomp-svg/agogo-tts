@@ -1988,6 +1988,48 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
  .dock-progress{grid-template-columns:28px minmax(0,1fr) 28px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){.library-list li,.library-player-dock{transition:none;backdrop-filter:none}}
+
+/* Library controls and dock: final surface/position corrections */
+#tab-library #library-search{
+  -webkit-appearance:none!important;appearance:none!important;
+  background:var(--paper-deep)!important;background-color:var(--paper-deep)!important;
+  background-image:none!important;color:var(--ink)!important;
+  border:1.5px solid var(--edge-strong)!important;
+}
+#tab-library #library-search:hover,
+#tab-library #library-search:focus{
+  background:var(--paper)!important;background-color:var(--paper)!important;
+  background-image:none!important;border-color:var(--indigo-soft)!important;
+}
+#tab-library #library-filter{
+  background:var(--paper-deep)!important;background-color:var(--paper-deep)!important;
+  background-image:none!important;color:var(--ink)!important;
+  border:1.5px solid var(--edge-strong)!important;
+}
+#tab-library #library-filter:hover,
+#tab-library #library-filter[aria-expanded="true"]{
+  background:var(--paper)!important;background-color:var(--paper)!important;
+  color:var(--indigo)!important;border-color:var(--indigo-soft)!important;
+}
+.library-player-dock.active{display:grid;grid-template-columns:minmax(0,1fr);position:fixed}
+.library-player-dock .dock-track{max-width:min(360px,30vw)}
+.library-player-dock .dock-center{
+  position:absolute;left:50%;top:50%;width:min(520px,48vw);min-width:0;
+  transform:translate(-50%,-50%);
+}
+.library-player-dock .dock-controls{justify-content:center;width:100%}
+.library-player-dock .dock-progress{width:100%}
+#dock-play.dock-main-play{
+  display:grid;place-items:center;color:var(--paper)!important;
+  background:var(--indigo)!important;border:1.5px solid var(--indigo)!important;line-height:1;
+}
+#dock-play.dock-main-play svg{display:block;width:15px;height:15px;overflow:visible}
+@media(max-width:680px){
+  .library-player-dock.active{grid-template-columns:minmax(0,1fr)}
+  .library-player-dock .dock-track{max-width:none}
+  .library-player-dock .dock-center{position:static;left:auto;top:auto;width:100%;transform:none;grid-row:2}
+}
+
 </style>
 </head>
 <body>
@@ -2374,7 +2416,7 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
     <div class="dock-controls">
       <button id="dock-shuffle" type="button" aria-label="Shuffle" aria-pressed="false">↝</button>
       <button id="dock-previous" type="button" aria-label="Previous recording">|◀</button>
-      <button id="dock-play" class="dock-main-play" type="button" aria-label="Play">▶</button>
+      <button id="dock-play" class="dock-main-play" type="button" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.1v9.8L13 8z" fill="currentColor"/></svg></button>
       <button id="dock-next" type="button" aria-label="Next recording">▶|</button>
       <button id="dock-repeat" type="button" aria-label="Repeat off" aria-pressed="false">↻</button>
       <div class="dock-speed-wrap">
@@ -4291,7 +4333,10 @@ function updateLibraryDock() {
   dock.classList.toggle('active', !!item);
   $('dock-track-title').textContent = item ? String(item.text || '').slice(0, 120) : 'Nothing playing';
   $('dock-track-sub').textContent = item ? (item.quality === 'high' ? 'High quality' : 'Standard') + ' · Saved recording' : 'agogoTTS Library';
-  $('dock-play').textContent = audio && !audio.paused && !audio.ended ? 'Ⅱ' : '▶';
+  const dockIsPlaying = !!(audio && !audio.paused && !audio.ended);
+  $('dock-play').innerHTML = dockIsPlaying
+    ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>'
+    : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.1v9.8L13 8z" fill="currentColor"/></svg>';
   $('dock-play').setAttribute('aria-label', audio && !audio.paused && !audio.ended ? 'Pause' : 'Play');
   $('dock-seek').disabled = !(audio && Number.isFinite(audio.duration) && audio.duration > 0);
   $('dock-seek').max = audio && Number.isFinite(audio.duration) ? String(audio.duration) : '0';

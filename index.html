@@ -2289,9 +2289,6 @@ body[data-theme="dark"] #tab-library .library-search-wrap input,body[data-theme=
     <button data-modal="ethics">Ethics</button>
     <button data-modal="accessibility">Accessibility</button>
   </div>
-  <div class="footer-right">
-    <span>Built in Malawi</span>
-  </div>
 </footer>
 <div class="library-player-dock" id="library-player-dock" aria-label="Audio player">
  <div class="dock-track"><div class="dock-art" aria-hidden="true">a</div><div class="dock-track-copy"><div class="dock-track-title" id="dock-track-title">Nothing playing</div><div class="dock-track-sub" id="dock-track-sub">agogoTTS Library</div></div></div>
@@ -2900,13 +2897,10 @@ modalOverlay.addEventListener('click', async (e) => {
 
 /* Textarea & Debug */
 const textarea = $('tts-text');
-const DRAFT_KEY = 'agogo_draft_text';
-let draftSaveHandle = 0;
-textarea.value = store.get(DRAFT_KEY, '') || '';
+// Studio text is session-only: remove any older saved draft and start blank.
+try { localStorage.removeItem('agogo_draft_text'); } catch (error) {}
+textarea.value = '';
 textarea.addEventListener('input', () => {
-  clearTimeout(draftSaveHandle);
-  draftSaveHandle = setTimeout(() => store.set(DRAFT_KEY, textarea.value), 250);
-
   $('char-count').textContent = textarea.value.length;
   $('duration-estimate').textContent = Math.round(textarea.value.length / 12) + 's';
 });
@@ -3940,6 +3934,9 @@ $('generate-btn').addEventListener('click', async () => {
     showGenerationProgress('Voice generated successfully', 100, false);
     setStatus('Ready. Tap Play to listen.', 'green');
     await addToLibrary(text, blob);
+    // Keep the generated audio and text in Library, but reset the Studio input.
+    textarea.value = '';
+    textarea.dispatchEvent(new Event('input'));
     updateProcessingModeUI();
     // Attempt autoplay for familiar behaviour, but retain the ready player if
     // the browser blocks playback after asynchronous inference has completed.
@@ -4449,7 +4446,7 @@ renderLibrary();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=619', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=620', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch(error => console.warn('[agogoTTS] Offline support registration failed:', error));
   });

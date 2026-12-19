@@ -1883,22 +1883,28 @@ body:has(.library-player-dock.active){padding-bottom:128px}
 #tab-library .library-filter-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:34px;padding:9px;border:0;border-radius:2px;background:transparent;color:var(--ink);font:11px var(--font-sans);text-align:left;cursor:pointer}
 #tab-library .library-filter-menu button:hover{background:var(--paper)}
 #tab-library .library-filter-menu button[aria-pressed=true]{background:color-mix(in srgb,var(--indigo) 10%,var(--paper-deep));color:var(--indigo)}
-.library-meta-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
-.library-clear-all{padding:4px 9px;border:1px solid var(--edge-strong);border-radius:2px;background:transparent;color:var(--ink-faint);font:500 10px var(--font-sans);cursor:pointer;white-space:nowrap}
+.library-meta-row{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:2px 2px 0}
+.library-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.library-play-all,.library-clear-all{min-height:34px;padding:0 11px;border:1.5px solid var(--edge-strong);border-radius:2px;background:var(--paper-deep);color:var(--ink);font:600 12px var(--font-sans);cursor:pointer;white-space:nowrap}
+.library-play-all{border-color:var(--indigo);background:var(--indigo);color:var(--paper)}
+.library-play-all:hover:not(:disabled){filter:brightness(1.08)}
+.library-play-all:disabled{opacity:.45;cursor:not-allowed}
+.library-clear-all{background:transparent;color:var(--ink-faint);font-weight:500}
+.library-clear-all:hover{border-color:#c66;color:#a55;background:color-mix(in srgb,#b55 8%,transparent)}
 .library-clear-all:hover{border-color:#c66;color:#a55;background:color-mix(in srgb,#b55 8%,transparent)}
 .library-clear-all[hidden]{display:none}
-.library-count{color:var(--ink-faint);font:10px var(--font-sans);text-align:right;white-space:nowrap}
+.library-count{color:var(--ink-faint);font:12px var(--font-sans);text-align:right;white-space:nowrap}
 .library-list{margin:0;padding:0;border-top:1.5px solid var(--edge-strong);list-style:none}
-.library-list li{display:block;min-width:0;padding:0 10px;border-bottom:1px solid color-mix(in srgb,var(--edge-strong) 72%,transparent);background:transparent;transition:background .14s ease}
+.library-list li{display:block;min-width:0;padding:3px 10px;border-bottom:1.5px solid color-mix(in srgb,var(--edge-strong) 82%,transparent);background:transparent;transition:background .14s ease}
 .library-list li:hover{background:color-mix(in srgb,var(--paper-deep) 72%,transparent)}
 .library-list li.is-playing{background:color-mix(in srgb,var(--indigo) 6%,var(--paper))}
-.lib-entry-head{display:grid;grid-template-columns:25px 34px minmax(0,1fr);align-items:center;gap:9px;padding:11px 0 0}
+.lib-entry-head{display:grid;grid-template-columns:25px 34px minmax(0,1fr);align-items:center;gap:9px;padding:7px 0}
 .lib-track-number{color:var(--ink-faint);font:11px var(--font-sans);font-variant-numeric:tabular-nums;text-align:center}
 .lib-play-btn{display:grid;place-items:center;width:33px;height:33px;min-height:33px;padding:0;border:1.5px solid var(--edge-strong);border-radius:2px;background:var(--paper-deep);color:var(--indigo);font:600 13px var(--font-sans);cursor:pointer}
 .lib-play-btn:hover,.library-list li.is-playing .lib-play-btn{background:var(--indigo);border-color:var(--indigo);color:var(--paper)}
-.lib-text{margin:0 0 4px;color:var(--ink);font:500 14px/1.4 var(--font-sans);overflow-wrap:anywhere}
-.lib-meta{color:var(--ink-faint);font:10px/1.4 var(--font-sans)}
-.lib-player{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:4px 0 0 68px;min-width:0}
+.lib-text{margin:0;color:var(--ink);font:500 15px/1.4 var(--font-sans);overflow-wrap:anywhere}
+.lib-meta{display:none}
+.lib-player{display:none}
 .lib-track{position:relative;min-width:0;height:32px;display:flex;align-items:center}
 .lib-wave{position:absolute;inset:0;width:100%;height:32px;display:block;pointer-events:none}
 .lib-seek{position:relative;z-index:1;width:100%;height:30px;min-width:0;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
@@ -1908,7 +1914,7 @@ body:has(.library-player-dock.active){padding-bottom:128px}
 .lib-seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-3px;border:2px solid var(--paper);border-radius:50%;background:var(--indigo);box-shadow:0 0 0 1px var(--indigo)}
 .lib-seek::-moz-range-thumb{width:8px;height:8px;border:2px solid var(--paper);border-radius:50%;background:var(--indigo);box-shadow:0 0 0 1px var(--indigo)}
 .lib-time{min-width:74px;color:var(--ink-faint);font:10px var(--font-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.lib-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px 68px}
+.lib-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0 7px 68px}
 .lib-action{display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:1px solid var(--edge-strong);border-radius:2px;background:transparent;color:var(--ink-faint);cursor:pointer;transition:.15s ease}
 .lib-action:hover{background:var(--paper-deep);border-color:var(--indigo-soft);color:var(--indigo)}
 .lib-action svg{width:15px;height:15px;display:block}
@@ -1953,17 +1959,26 @@ body:has(.library-player-dock.active){padding-bottom:128px}
 .library-download-cancel button{min-height:34px;padding:0 14px;border:1.5px solid var(--edge-strong);background:var(--paper);color:var(--ink);font:600 12px var(--font-sans)}
 body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--paper) 96%,transparent)}
 @media(max-width:680px){
- #tab-library .library-controls{grid-template-columns:minmax(0,1fr) auto}
- #tab-library .library-meta-row{grid-column:1/-1;justify-content:space-between;padding-left:2px}
+ #tab-library .library-controls{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #tab-library .library-search-wrap{min-width:0}
+ #tab-library .library-filter-btn{max-width:100%;padding:0 9px}
+ #tab-library .library-filter-value{display:none}
+ #tab-library .library-meta-row{grid-column:1/-1;justify-content:space-between;padding:2px}
  .library-player-dock{grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
  .dock-art{width:34px;height:34px;font-size:14px}
  .dock-controls{gap:7px}
+ .dock-track-title{font-size:12px}
+ .dock-track-sub{font-size:10px}
+ .dock-progress{font-size:10px}
 }
 @media(max-width:390px){
+ #tab-library .library-controls{grid-template-columns:minmax(0,1fr) 76px}
+ .library-meta-row{gap:6px}
+ .library-play-all,.library-clear-all{min-height:33px;padding:0 9px;font-size:11px}
+ .library-count{font-size:11px}
  .lib-entry-head{grid-template-columns:20px 31px minmax(0,1fr);gap:7px}
  .lib-play-btn{width:30px;height:30px}
- .lib-player,.lib-actions{margin-left:58px}
- .lib-actions{gap:5px}
+ .lib-actions{margin-left:58px;gap:5px}
  .lib-action{width:30px;height:30px}
  .dock-controls{gap:5px}
  .dock-controls button{width:26px;height:25px;font-size:13px}
@@ -2275,7 +2290,7 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
       </div>
     </div>
     <div class="library-meta-row">
-      <button class="library-clear-all" id="library-clear-all" type="button" hidden>Clear all</button>
+      <div class="library-bulk-actions"><button class="library-play-all" id="library-play-all" type="button" disabled>▶ Play all</button><button class="library-clear-all" id="library-clear-all" type="button" hidden>Clear all</button></div>
       <span class="library-count" id="library-count" aria-live="polite"></span>
     </div>
   </div>
@@ -4297,7 +4312,6 @@ async function getLibraryAudio(item) {
   let url = libraryAudioUrls.get(id);
   if (!url) { url = URL.createObjectURL(blob); libraryAudioUrls.set(id, url); }
   audio = new Audio(url);
-  void buildLibraryWaveform(id, blob).then(() => updateLibraryPlayerUI(id)).catch(error => diagnose('library.waveform.failed', `clip=${id}`, error));
   audio.loop = false; audio.preload = 'metadata'; audio.playbackRate = librarySpeed;
   audio.addEventListener('loadedmetadata', () => { updateLibraryPlayerUI(id); updateLibraryDock(); });
   audio.addEventListener('timeupdate', () => { updateLibraryPlayerUI(id); updateLibraryDock(); });
@@ -4384,17 +4398,16 @@ function renderLibrary() {
   $('library-empty').hidden = items.length > 0;
   $('library-empty').textContent = total ? `No recordings match “${query}”.` : 'Your Library is empty. Generate speech in Studio to save your first recording.';
   $('library-clear-all').hidden = total === 0;
+  $('library-play-all').disabled = !items.some(item => item.audioSaved);
   list.innerHTML = items.map((item, index) => {
-    const id = escapeHtml(String(item.id)), text = String(item.text || ''), quality = item.quality === 'high' ? 'High quality' : 'Standard';
-    const date = Number(item.timestamp) ? new Date(item.timestamp).toLocaleString() : '';
+    const id = escapeHtml(String(item.id)), text = String(item.text || '');
     const hasAudio = !!item.audioSaved;
     return `<li data-item-id="${id}">
       <div class="lib-entry-head">
         <span class="lib-track-number">${index + 1}</span>
         <button type="button" class="lib-play-btn" data-libplay aria-label="Play recording" ${hasAudio ? '' : 'disabled'}>▶</button>
-        <div class="lib-copy"><p class="lib-text">${escapeHtml(text)}</p><div class="lib-meta">${escapeHtml(date)} · ${quality}${hasAudio ? '' : ' · Audio unavailable'}</div></div>
+        <div class="lib-copy"><p class="lib-text">${escapeHtml(text)}</p></div>
       </div>
-      ${hasAudio ? `<div class="lib-player"><div class="lib-track"><canvas class="lib-wave" data-libwave width="360" height="32" aria-hidden="true"></canvas><input class="lib-seek" type="range" min="0" max="0" step="0.05" value="0" data-libseek aria-label="Seek in recording" disabled></div><span class="lib-time" data-libtime>0:00 / 0:00</span></div>` : ''}
       <div class="lib-actions">
         <button class="lib-action" type="button" data-act="studio" aria-label="Reuse in Studio" title="Reuse in Studio"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h4M7 2v4.5L3.5 12a1.2 1.2 0 0 0 1 1.8h7a1.2 1.2 0 0 0 1-1.8L9 6.5V2"/><circle cx="8" cy="11" r=".7" fill="currentColor" stroke="none"/></svg></button>
         <button class="lib-action" type="button" data-act="rename" aria-label="Rename text" title="Rename text"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5 13.5 4.5 5 13H3v-2L11.5 2.5z"/></svg></button>
@@ -4554,6 +4567,12 @@ function updateLibraryFilterLabel() {
 }
 $('library-search').addEventListener('input', renderLibrary);
 $('library-search-clear').addEventListener('click', () => { $('library-search').value = ''; renderLibrary(); $('library-search').focus(); });
+$('library-play-all').addEventListener('click', async () => {
+  const first = visibleLibraryItems().find(item => item.audioSaved);
+  if (!first) return;
+  prepareLibraryOrder(first);
+  await playLibraryIndex(0);
+});
 $('library-clear-all').addEventListener('click', async () => {
   if (!libraryItems.length) return;
   if (!(await showAppConfirm('Clear Library?', 'All saved recordings and their audio files will be permanently removed from this device.', 'Clear all', true))) return;

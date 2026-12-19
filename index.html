@@ -1566,6 +1566,9 @@ body[data-theme="dark"] .lib-player{background:rgba(174,189,242,.06);border-colo
 .library-filter-menu{position:absolute;z-index:20;right:0;top:calc(100% + 7px);width:min(230px,calc(100vw - 48px));padding:8px;border:1px solid var(--paper-edge);border-radius:11px;background:var(--paper-deep);box-shadow:0 12px 30px rgba(30,35,45,.14)}
 .library-filter-menu[hidden]{display:none}
 .library-filter-menu .filter-heading{padding:7px 9px 4px;color:var(--ink-faint);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.library-filter-divider{margin-top:5px;border-top:1px solid var(--paper-edge);padding-top:10px!important}
+.library-storage-summary{display:flex;align-items:center;justify-content:flex-end;min-height:28px;padding:4px 2px 7px;color:var(--ink-faint);font:10px var(--font-sans);font-variant-numeric:tabular-nums}
+body[data-theme="dark"] .library-storage-summary{color:#b9b3a7}
 .library-filter-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:36px;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:12px var(--font-sans);text-align:left;cursor:pointer}
 .library-filter-menu button:hover,.library-filter-menu button[aria-pressed=true]{background:rgba(44,58,103,.09);color:var(--indigo)}
 .audio-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0}
@@ -2257,13 +2260,18 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
     <div class="library-filter-wrap">
       <button class="library-filter-btn" id="library-filter" type="button" aria-expanded="false" aria-controls="library-filter-menu">
         <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M4.5 9h9M7 13.5h4"/></svg>
-        <span>Sort</span><span class="library-filter-value" id="library-filter-value">Newest</span>
+        <span>Filter</span><span class="library-filter-value" id="library-filter-value">Newest · All time</span>
       </button>
       <div class="library-filter-menu" id="library-filter-menu" hidden>
-        <div class="filter-heading">Sort recordings</div>
+        <div class="filter-heading">Sort by</div>
         <button type="button" data-sort-option="newest" aria-pressed="true">Newest first <span>✓</span></button>
         <button type="button" data-sort-option="oldest" aria-pressed="false">Oldest first <span></span></button>
         <button type="button" data-sort-option="az" aria-pressed="false">Text A–Z <span></span></button>
+        <div class="filter-heading library-filter-divider">Date added</div>
+        <button type="button" data-date-option="all" aria-pressed="true">Any time <span>✓</span></button>
+        <button type="button" data-date-option="today" aria-pressed="false">Today <span></span></button>
+        <button type="button" data-date-option="7d" aria-pressed="false">Last 7 days <span></span></button>
+        <button type="button" data-date-option="30d" aria-pressed="false">Last 30 days <span></span></button>
       </div>
     </div>
     <div class="library-meta-row">
@@ -2271,6 +2279,7 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
       <span class="library-count" id="library-count" aria-live="polite"></span>
     </div>
   </div>
+  <div class="library-storage-summary" aria-live="polite"><span id="library-storage-summary">Checking saved audio…</span></div>
   <ul class="library-list" id="library-list"></ul>
   <p id="library-empty" class="empty-state">Your Library is empty. Generate speech in Studio to save your first recording.</p>
 </section>
@@ -4134,6 +4143,7 @@ const libraryAudioPlayers = new Map();
 const libraryWavePeaks = new Map();
 let activeLibraryAudioId = null;
 let librarySort = 'newest';
+let libraryDateFilter = 'all';
 let libraryShuffle = false, libraryRepeat = 0, librarySpeed = 1;
 let libraryPlaybackOrder = [], libraryPlaybackIndex = -1;
 const libraryRepeatLabels = ['Repeat off', 'Repeat all', 'Repeat one'];
@@ -4335,11 +4345,36 @@ async function withLibraryAudio(item, action, button) {
 }
 function visibleLibraryItems() {
   const query = ($('library-search')?.value || '').trim().toLocaleLowerCase();
-  const items = libraryItems.filter(item => String(item.text || '').toLocaleLowerCase().includes(query));
+  const now = Date.now();
+  const cutoff = libraryDateFilter === 'today'
+    ? new Date().setHours(0, 0, 0, 0)
+    : libraryDateFilter === '7d' ? now - 7 * 86400000
+    : libraryDateFilter === '30d' ? now - 30 * 86400000 : 0;
+  const items = libraryItems.filter(item => {
+    const matchesText = String(item.text || '').toLocaleLowerCase().includes(query);
+    const timestamp = Number(item.timestamp) || 0;
+    return matchesText && (!cutoff || timestamp >= cutoff);
+  });
   if (librarySort === 'oldest') items.sort((a,b) => a.timestamp - b.timestamp);
   else if (librarySort === 'az') items.sort((a,b) => String(a.text || '').localeCompare(String(b.text || '')));
   else items.sort((a,b) => b.timestamp - a.timestamp);
   return items;
+}
+let libraryStorageUpdateToken = 0;
+async function updateLibraryStorageSummary() {
+  const token = ++libraryStorageUpdateToken;
+  const target = $('library-storage-summary');
+  if (!target) return;
+  try {
+    const bytes = await audioDBBytes();
+    if (token !== libraryStorageUpdateToken) return;
+    const count = libraryItems.filter(item => item.audioSaved).length;
+    const mb = bytes / 1048576;
+    target.textContent = `${count} saved audio file${count === 1 ? '' : 's'} · ${mb.toFixed(2)} MB on this device`;
+  } catch (error) {
+    if (token === libraryStorageUpdateToken) target.textContent = 'Saved-audio storage usage is unavailable.';
+    diagnose('library.storage.summary.failed', 'Could not calculate saved audio usage.', error);
+  }
 }
 function renderLibrary() {
   const list = $('library-list'), items = visibleLibraryItems(), total = libraryItems.length;
@@ -4371,6 +4406,7 @@ function renderLibrary() {
   }).join('');
   items.forEach(item => { if (libraryAudioPlayers.has(String(item.id))) updateLibraryPlayerUI(item.id); });
   updateLibraryDock();
+  updateLibraryStorageSummary();
 }
 function setLibrarySortMenu(open) {
   $('library-filter-menu').hidden = !open;
@@ -4500,9 +4536,22 @@ $('library-filter-menu').querySelectorAll('[data-sort-option]').forEach(button =
   $('library-filter-menu').querySelectorAll('[data-sort-option]').forEach(option => {
     const active = option === button; option.setAttribute('aria-pressed', String(active)); option.lastElementChild.textContent = active ? '✓' : '';
   });
-  $('library-filter-value').textContent = ({ newest: 'Newest', oldest: 'Oldest', az: 'A–Z' })[librarySort];
+  updateLibraryFilterLabel();
   setLibrarySortMenu(false); renderLibrary();
 }));
+$('library-filter-menu').querySelectorAll('[data-date-option]').forEach(button => button.addEventListener('click', () => {
+  libraryDateFilter = button.dataset.dateOption;
+  $('library-filter-menu').querySelectorAll('[data-date-option]').forEach(option => {
+    const active = option === button; option.setAttribute('aria-pressed', String(active)); option.lastElementChild.textContent = active ? '✓' : '';
+  });
+  updateLibraryFilterLabel();
+  setLibrarySortMenu(false); renderLibrary();
+}));
+function updateLibraryFilterLabel() {
+  const sortLabel = ({ newest: 'Newest', oldest: 'Oldest', az: 'A–Z' })[librarySort];
+  const dateLabel = ({ all: 'All time', today: 'Today', '7d': '7 days', '30d': '30 days' })[libraryDateFilter];
+  $('library-filter-value').textContent = `${sortLabel} · ${dateLabel}`;
+}
 $('library-search').addEventListener('input', renderLibrary);
 $('library-search-clear').addEventListener('click', () => { $('library-search').value = ''; renderLibrary(); $('library-search').focus(); });
 $('library-clear-all').addEventListener('click', async () => {

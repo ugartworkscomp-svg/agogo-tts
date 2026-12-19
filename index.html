@@ -4513,7 +4513,7 @@ $('library-list').addEventListener('click', async event => {
   if (event.target.closest('[data-libplay]')) {
     const audio = libraryAudioPlayers.get(String(item.id));
     if (audio && !audio.paused && !audio.ended) audio.pause();
-    else { prepareLibraryOrder(item); await playLibraryIndex(0); }
+    else { libraryPlaybackOrder = []; libraryPlaybackIndex = -1; await playLibraryItem(item); }
     return;
   }
   const actionButton = event.target.closest('[data-act]');
@@ -4591,9 +4591,6 @@ $('dock-play').addEventListener('click', async () => {
     const audio = libraryAudioPlayers.get(String(item.id));
     if (audio && !audio.paused && !audio.ended) audio.pause();
     else await playLibraryItem(item);
-  } else {
-    const first = visibleLibraryItems().find(entry => entry.audioSaved);
-    if (first) { prepareLibraryOrder(first); await playLibraryIndex(0); }
   }
 });
 $('dock-next').addEventListener('click', async () => {
@@ -4608,8 +4605,7 @@ $('dock-previous').addEventListener('click', async () => {
 $('dock-shuffle').addEventListener('click', () => {
   libraryShuffle = !libraryShuffle;
   $('dock-shuffle').setAttribute('aria-pressed', String(libraryShuffle));
-  const item = currentLibraryItem();
-  if (item) prepareLibraryOrder(item);
+  // Shuffle affects the next explicit Play all action; it never creates a sequence.
 });
 $('dock-repeat').addEventListener('click', () => { libraryRepeat = (libraryRepeat + 1) % 3; updateLibraryDock(); });
 $('dock-seek').addEventListener('input', () => {

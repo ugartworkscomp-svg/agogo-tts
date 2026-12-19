@@ -1393,7 +1393,7 @@ body{background-color:var(--page)}
 .audio-result .play-btn:hover{background:var(--ochre-soft)}
 .audio-result .waveform .bar{background:rgba(250,246,236,.6)}
 .audio-result .waveform.playing .bar{background:var(--ochre-soft)}
-.audio-result .time,.audio-result .quality-hint,.audio-result .demo-tag{color:rgba(250,246,236,.82)}
+.audio-result .time,.audio-result .quality-hint{color:rgba(250,246,236,.82)}
 .audio-result .quality-hint strong{color:var(--paper)}
 .audio-result .quality-hint a{color:var(--ochre-soft);text-decoration-color:rgba(224,185,107,.55)}
 footer{background-color:var(--indigo);border-top:0;color:rgba(250,246,236,.85)}
@@ -1856,7 +1856,7 @@ body[data-theme="dark"] .app-dialog-actions .app-dialog-accept{background:#53689
 @media(prefers-reduced-motion:reduce){.app-dialog-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 
-<style id="agogo-library-mock-integration">
+<style id="agogo-library-production-styles">
 :root{--edge-strong:color-mix(in srgb,var(--paper-edge) 78%,var(--ink-faint))}
 .studio-card{border:1.5px solid var(--edge-strong)}
 #tab-studio .audio-result{border-width:1.5px}
@@ -2419,7 +2419,7 @@ body[data-theme=dark] .library-player-dock{background:color-mix(in srgb,var(--pa
 
 <script>
 /* agogoTTS Graphite Orb — production assistant visualiser.
-   Uses the supplied Graphite Orb stroke engine; demo controls/readouts are omitted. */
+   Uses the supplied Graphite Orb stroke engine; temporary controls and readouts are omitted. */
 (function () {
   'use strict';
   var TAU=Math.PI*2,PI=Math.PI,STEP=PI/3,AB=16,NB=32;
@@ -2794,7 +2794,7 @@ const MODALS = {
         </dl>
       </div>
       <div class="modal-section">
-        <h3>Demo link</h3>
+        <h3>Live website</h3>
         <p><a href="/">agogotts.ugartworks-comp.workers.dev</a>. Works on any modern phone or computer.</p>
       </div>
       <div class="modal-section">

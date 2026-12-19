@@ -1855,6 +1855,11 @@ body[data-theme="dark"] .app-dialog-actions .app-dialog-accept{background:#53689
 
 <style id="agogo-library-mock-integration">
 :root{--edge-strong:color-mix(in srgb,var(--paper-edge) 78%,var(--ink-faint))}
+.studio-card{border:1.5px solid var(--edge-strong)}
+#tab-studio .audio-result{border-width:1.5px}
+#tab-settings .setting-group{border-bottom:1.5px solid var(--edge-strong)}
+#tab-settings .segmented,#tab-settings .studio-quality-control{border-width:1.5px}
+body:has(.library-player-dock.active){padding-bottom:128px}
 #tab-library{padding-bottom:128px;color:var(--ink);max-width:1100px;margin:0 auto}
 #tab-library,#tab-library *{box-sizing:border-box}
 #tab-library .library-controls{position:sticky;top:var(--site-header-height,82px);z-index:80;display:grid;grid-template-columns:minmax(0,290px) auto minmax(0,1fr);align-items:center;gap:8px;margin:0 0 14px;padding:8px 0 10px;background:var(--paper);border-bottom:1.5px solid var(--edge-strong)}
@@ -4314,19 +4319,19 @@ async function toggleLibraryPlayback(item) {
 }
 async function withLibraryAudio(item, action, button) {
   if (!item?.audioSaved) return;
-  const oldText = button?.textContent;
-  if (button) { button.disabled = true; if (action === 'mp3' || action === 'share-mp3') button.textContent = action === 'share-mp3' ? 'Preparing…' : 'Converting…'; }
+  const oldHtml = button?.innerHTML;
+  if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
   try {
     const blob = await getAudioClip(item.id);
     if (!blob) throw new Error('The saved audio file is missing from this device.');
     if (action === 'share-mp3') { const mp3Blob = await createMp3Blob(blob); await shareAudioBlob(mp3Blob, item.text, 'mp3'); }
     else if (action === 'share') await shareAudioBlob(blob, item.text, 'wav');
     else if (action === 'wav') { downloadAudioBlob(blob, item.text, 'wav'); showToast('WAV downloaded.', 'success'); }
-    else if (action === 'mp3') await exportMp3(blob, item.text, button);
+    else if (action === 'mp3') { if (button) await exportMp3(blob, item.text, button); else { const mp3Blob = await createMp3Blob(blob); downloadAudioBlob(mp3Blob, item.text, 'mp3'); showToast('MP3 downloaded.', 'success'); } }
   } catch (error) {
     diagnose(`library.audio.${action}.failed`, `clip=${item.id}`, error);
     showToast(error.message || 'The saved audio could not be exported.', 'error', 6000);
-  } finally { if (button) { button.disabled = false; if (oldText != null) button.textContent = oldText; } }
+  } finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); if (oldHtml != null) button.innerHTML = oldHtml; } }
 }
 function visibleLibraryItems() {
   const query = ($('library-search')?.value || '').trim().toLocaleLowerCase();

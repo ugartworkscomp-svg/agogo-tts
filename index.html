@@ -3797,6 +3797,8 @@ function getEngine() {
         const extras = Object.entries(d).filter(([key]) => !['type','name','value'].includes(key)).map(([key,value]) => `${key}=${typeof value === 'object' ? JSON.stringify(value) : value}`).join('; ');
         diagnose('inference.timing', `${d.name}=${d.value}ms${extras ? '; ' + extras : ''}`);
       }
+      else if (d.type === 'worker.boot') diagnose('worker.boot', `stage=${d.stage}; scriptURL=${d.scriptURL}; UA=${d.userAgent}`);
+      else if (d.type === 'runtime.messageerror') diagnose('worker.message.error', `stage=${d.stage}; ${d.message || 'Unreadable worker message'}`);
       else if (d.type === 'runtime.warning') diagnose('runtime.warning', d.message || 'ONNX Runtime warning');
       else if (d.type === 'runtime.crash') diagnose('worker.global.error', `stage=${d.stage}; message=${d.message}; filename=${d.filename}; line=${d.line}; column=${d.column}; stack=${d.stack || 'not supplied'}`, Object.assign(new Error(d.message || 'Worker global error'), { stack: d.stack || '' }));
       else if (d.type === 'runtime.unhandledrejection') diagnose('worker.unhandled.rejection', `stage=${d.stage}; message=${d.message}; stack=${d.stack || 'not supplied'}`, Object.assign(new Error(d.message || 'Worker unhandled rejection'), { stack: d.stack || '' }));
@@ -3817,9 +3819,11 @@ function getEngine() {
       }
     };
     w.onerror = (ev) => {
-      const detail = `message=${ev.message || 'unknown'}; error=${ev.error?.message || 'unknown'}; filename=${ev.filename || 'unknown'}; line=${ev.lineno || 0}; column=${ev.colno || 0}; stack=${ev.error?.stack || 'not supplied'}`;
-      diagnose('worker.runtime.error', detail);
-      failInit(new Error('Worker runtime error: ' + detail));
+      const rawError = ev.error;
+      const detail = `eventType=${ev.type || 'unknown'}; eventClass=${ev.constructor?.name || 'unknown'}; message=${ev.message || 'unknown'}; errorType=${rawError?.constructor?.name || typeof rawError}; errorName=${rawError?.name || 'unknown'}; errorMessage=${rawError?.message || String(rawError || 'unknown')}; filename=${ev.filename || 'unknown'}; line=${ev.lineno || 0}; column=${ev.colno || 0}; defaultPrevented=${!!ev.defaultPrevented}; stack=${rawError?.stack || 'not supplied'}`;
+      const error = Object.assign(new Error('Worker runtime error: ' + detail), { cause: rawError || undefined, stack: rawError?.stack || '' });
+      diagnose('worker.runtime.error', detail, error);
+      failInit(error);
     };
     w.onmessageerror = () => { const e = new Error('The voice worker returned an unreadable message (MessageEvent data could not be deserialized).'); diagnose('worker.message.error', '', e); failInit(e); };
   });

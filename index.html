@@ -2114,6 +2114,30 @@ body[data-theme=dark] .library-player-dock{
   color:var(--paper)!important;
   filter:brightness(1.08);
 }
+
+/* Player artwork, dismissal and tab-aware visibility */
+.dock-art{width:42px;height:42px;border-radius:2px}
+.dock-art svg{display:block;width:22px;height:22px}
+.library-player-dock{padding-right:max(48px,calc((100% - 1100px)/2))}
+.library-player-dock.tab-hidden{display:none!important}
+.dock-dismiss{position:absolute;top:9px;right:max(12px,calc((100% - 1100px)/2));display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:1.5px solid var(--edge-strong);border-radius:2px;background:var(--paper-deep);color:var(--ink-soft);cursor:pointer;z-index:2}
+.dock-dismiss:hover{border-color:var(--indigo-soft);background:var(--paper);color:var(--indigo)}
+.dock-dismiss svg{display:block;width:15px;height:15px}
+@media(max-width:680px){
+  .library-player-dock{padding-right:42px;padding-left:12px}
+  .dock-dismiss{top:7px;right:8px;width:30px;height:30px;min-height:30px}
+  .library-player-dock .dock-track{padding-right:26px}
+}
+@media(max-width:380px){
+  .library-player-dock{padding-right:38px;padding-left:9px;gap:6px}
+  .dock-dismiss{right:6px;width:28px;height:28px;min-height:28px}
+  .dock-track{gap:7px}
+  .dock-art{width:36px;height:36px}
+  .dock-controls{gap:3px}
+  .dock-controls button{width:24px}
+  .dock-controls .dock-main-play{width:30px}
+  .dock-speed-wrap{margin-left:2px;padding-left:4px}
+}
 </style>
 </head>
 <body>
@@ -2489,8 +2513,9 @@ body[data-theme=dark] .library-player-dock{
   </div>
 </footer>
 <div class="library-player-dock" id="library-player-dock" aria-label="Audio player">
+  <button class="dock-dismiss" id="dock-dismiss" type="button" aria-label="Close player" title="Close player"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <div class="dock-track">
-    <div class="dock-art" aria-hidden="true">a</div>
+    <div class="dock-art" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/></svg></div>
     <div class="dock-track-copy">
       <div class="dock-track-title" id="dock-track-title">Nothing playing</div>
       <div class="dock-track-sub" id="dock-track-sub">agogoTTS Library</div>
@@ -3064,10 +3089,19 @@ document.addEventListener('keydown',event => {
 const tabButtons = document.querySelectorAll('nav.tabs button');
 const panels = { studio: $('tab-studio'), library: $('tab-library'), settings: $('tab-settings') };
 function switchTab(name) {
-  // Leaving Studio discards its unsent text; Library recordings remain saved.
+  // Leaving Studio discards its unsent text; leaving Library pauses playback but preserves the track.
   if (name !== 'studio' && panels.studio.classList.contains('active')) {
     textarea.value = '';
     textarea.dispatchEvent(new Event('input'));
+  }
+  if (name !== 'library') {
+    const current = currentLibraryItem();
+    const audio = current && libraryAudioPlayers.get(String(current.id));
+    if (audio && !audio.paused) audio.pause();
+    $('library-player-dock')?.classList.add('tab-hidden');
+  } else {
+    $('library-player-dock')?.classList.remove('tab-hidden');
+    updateLibraryDock();
   }
   tabButtons.forEach(b => { b.classList.toggle('active', b.dataset.tab === name); b.setAttribute('aria-selected', b.dataset.tab === name); });
   Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
@@ -4713,6 +4747,16 @@ $('library-clear-all').addEventListener('click', async () => {
   catch (error) { diagnose('library.audio.clear.failed', 'Could not clear saved audio blobs.', error); showToast('Some saved audio could not be deleted.', 'warning'); return; }
   libraryItems = []; store.set('agogo_history', []); libraryPlaybackOrder = []; libraryPlaybackIndex = -1;
   renderLibrary(); showToast('Library cleared.', 'success');
+});
+$('dock-dismiss').addEventListener('click', () => {
+  const item = currentLibraryItem();
+  const audio = item && libraryAudioPlayers.get(String(item.id));
+  if (audio) { audio.pause(); try { audio.currentTime = 0; } catch (_) {} }
+  activeLibraryAudioId = null;
+  libraryPlaybackOrder = [];
+  libraryPlaybackIndex = -1;
+  setLibrarySpeedMenu(false);
+  updateLibraryDock();
 });
 $('dock-play').addEventListener('click', async () => {
   const item = currentLibraryItem();

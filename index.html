@@ -2100,6 +2100,20 @@ body[data-theme=dark] .library-player-dock{
   .library-player-dock{padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 }
 
+
+/* Keep Clear all visually paired with Play all */
+#tab-library .library-clear-all{
+  border:1.5px solid var(--indigo)!important;
+  background:var(--indigo)!important;
+  color:var(--paper)!important;
+  font-weight:600!important;
+}
+#tab-library .library-clear-all:hover:not(:disabled){
+  border-color:var(--indigo)!important;
+  background:var(--indigo)!important;
+  color:var(--paper)!important;
+  filter:brightness(1.08);
+}
 </style>
 </head>
 <body>

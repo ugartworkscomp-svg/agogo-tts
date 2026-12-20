@@ -2621,13 +2621,13 @@ body[data-theme=dark] .library-player-dock{
 <div class="library-player-dock" id="library-player-dock" aria-label="Audio player">
   <div class="dock-handle" aria-hidden="true"></div>
   <button class="dock-dismiss" id="dock-dismiss" type="button" aria-label="Close player" title="Close player"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-  <button class="dock-track" id="dock-expand" type="button" aria-label="Expand audio player" aria-expanded="false">
+  <div class="dock-track" id="dock-expand" role="button" tabindex="0" aria-label="Expand audio player" aria-expanded="false">
     <div class="dock-art" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/></svg></div>
     <div class="dock-track-copy">
       <div class="dock-track-title" id="dock-track-title">Nothing playing</div>
       <div class="dock-track-sub" id="dock-track-sub">agogoTTS Library</div>
     </div>
-  </button>
+  </div>
   <div class="dock-center">
     <div class="dock-controls">
       <button id="dock-shuffle" type="button" aria-label="Shuffle" aria-pressed="false">↝</button>
@@ -4855,13 +4855,20 @@ $('library-clear-all').addEventListener('click', async () => {
   libraryItems = []; store.set('agogo_history', []); libraryPlaybackOrder = []; libraryPlaybackIndex = -1;
   renderLibrary(); showToast('Library cleared.', 'success');
 });
-$('dock-expand').addEventListener('click', () => {
+function toggleLibraryDockExpanded() {
   const dock = $('library-player-dock');
   const expanded = dock.classList.toggle('expanded');
   $('dock-expand').setAttribute('aria-expanded', String(expanded));
   $('dock-expand').setAttribute('aria-label', expanded ? 'Minimize audio player' : 'Expand audio player');
+}
+$('dock-expand').addEventListener('click', toggleLibraryDockExpanded);
+$('dock-expand').addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleLibraryDockExpanded(); }
 });
 $('dock-dismiss').addEventListener('click', () => {
+  $('library-player-dock').classList.remove('expanded');
+  $('dock-expand').setAttribute('aria-expanded', 'false');
+  $('dock-expand').setAttribute('aria-label', 'Expand audio player');
   const item = currentLibraryItem();
   const audio = item && libraryAudioPlayers.get(String(item.id));
   if (audio) { audio.pause(); try { audio.currentTime = 0; } catch (_) {} }

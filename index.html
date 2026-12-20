@@ -758,6 +758,14 @@ textarea:focus {
 @keyframes generation-scan{from{transform:translateX(-8%)}to{transform:translateX(205%)}}
 @media(prefers-reduced-motion:reduce){.generation-progress-fill{transition:none}.generation-progress-track[data-indeterminate="true"] .generation-progress-fill{animation:none;width:55%}}
 
+/* Offline failure details are shown only when local synthesis fails. */
+.offline-diagnostics{margin-top:12px;padding:12px;border:1px solid var(--paper-edge);border-radius:8px;background:var(--paper-deep);color:var(--ink-soft)}
+.offline-diagnostics[hidden]{display:none}
+.offline-diagnostics-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.offline-diagnostics-head strong{font-size:12px;color:var(--ink)}
+.offline-diagnostics>p{margin:7px 0;font-size:11px;color:var(--ink-faint)}
+#offline-diagnostics-text{margin:8px 0 0;max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 var(--font-mono);color:var(--ink-soft);user-select:text}
+
 /* ============================================================
    AUDIO RESULT
    ============================================================ */
@@ -2520,6 +2528,15 @@ body[data-theme=dark] .library-player-dock{
         </div>
       </div>
 
+      <section class="offline-diagnostics" id="offline-diagnostics" hidden aria-live="polite">
+        <div class="offline-diagnostics-head">
+          <strong>Offline generation details</strong>
+          <button class="btn-secondary" id="copy-diagnostics" type="button">Copy details</button>
+        </div>
+        <p>These technical details will help identify why synthesis failed.</p>
+        <pre id="offline-diagnostics-text"></pre>
+      </section>
+
       <div class="voice-disclaimer">
         <strong>AI-generated voice</strong> · do not impersonate or defraud
       </div>
@@ -3478,11 +3495,47 @@ function updateGenerationProgress(data) {
 
 function diagnose(stage, detail, error) {
   diagnosticStage = stage;
-  // Keep technical details out of the customer interface. Diagnostics remain
-  // available in the browser console for development and support.
+  const entry = { time: new Date().toISOString(), stage, detail: String(detail || ''),
+    error: error ? String(error.message || error) : '',
+    code: error?.code ? String(error.code) : '',
+    stack: error?.stack ? String(error.stack).slice(0, 5000) : '' };
+  diagnosticLog.push(entry);
+  if (diagnosticLog.length > 30) diagnosticLog.shift();
   if (error) console.error('[agogoTTS]', stage, detail || '', error);
   else if (detail) console.warn('[agogoTTS]', stage, detail);
 }
+function showOfflineDiagnostics() {
+  const panel = $('offline-diagnostics'), output = $('offline-diagnostics-text');
+  if (!panel || !output) return;
+  const report = {
+    app: 'agogoTTS offline diagnostics',
+    time: new Date().toISOString(),
+    processing: currentProcessing,
+    quality: currentQuality,
+    pronunciation: g2pMode,
+    online: navigator.onLine,
+    userAgent: navigator.userAgent,
+    hardwareConcurrency: navigator.hardwareConcurrency || null,
+    deviceMemoryGB: navigator.deviceMemory || null,
+    lastFailureStage: diagnosticStage,
+    events: diagnosticLog.slice(-18)
+  };
+  output.textContent = JSON.stringify(report, null, 2);
+  panel.hidden = false;
+}
+$('copy-diagnostics')?.addEventListener('click', async () => {
+  const value = $('offline-diagnostics-text')?.textContent || '';
+  try {
+    await navigator.clipboard.writeText(value);
+    $('copy-diagnostics').textContent = 'Copied';
+    setTimeout(() => { if ($('copy-diagnostics')) $('copy-diagnostics').textContent = 'Copy details'; }, 1800);
+  } catch (_) {
+    const range = document.createRange(), output = $('offline-diagnostics-text');
+    range.selectNodeContents(output);
+    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    showToast('Select and copy the diagnostic text.', 'info', 4500);
+  }
+});
 
 // Persistent, resumable model storage. Each verified range is committed separately
 // to IndexedDB, so a dropped connection never forces a 114 MB restart.
@@ -4325,6 +4378,7 @@ $('generate-btn').addEventListener('click', async () => {
   releaseCurrentAudio();
   window.GraphiteOrb?.setState('thinking'); window.GraphiteOrb?.setLevel(0);
   $('audio-result').classList.add('hidden');
+  if ($('offline-diagnostics')) $('offline-diagnostics').hidden = true;
   bee.classList.add('synthesizing');
   const controller = new AbortController();
   generationController = controller;
@@ -4380,6 +4434,7 @@ $('generate-btn').addEventListener('click', async () => {
       setStatus('Something went wrong.', 'ready');
       hideGenerationProgress();
       diagnose('generation.failed', `stage=${diagnosticStage}`, e);
+      if (currentProcessing !== 'online') showOfflineDiagnostics();
       showToast('We could not generate the voice. Please try again. If the problem continues, reload agogoTTS.', 'error', 7000);
     }
   } finally {

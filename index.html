@@ -658,9 +658,10 @@ textarea:focus {
 }
 
 /* ---- Actions ---- */
-.cancel-generation { border-color: rgba(181,86,58,.45); color: var(--terracotta); padding: 10px 16px; white-space: nowrap; }
-.cancel-generation:hover { background: rgba(181,86,58,.07); }
-.cancel-generation:disabled { opacity: .48; cursor: not-allowed; }
+.btn-primary[data-state="cancel"] { background: linear-gradient(135deg, #B33D32, #842820); border-color: rgba(132,40,32,.45); color: #fff; box-shadow: 0 3px 12px rgba(132,40,32,.22); }
+.btn-primary[data-state="cancel"]:hover:not(:disabled) { background: linear-gradient(135deg, #C4473A, #963127); }
+.btn-primary[data-state="cancel"] #btn-icon { display: none; }
+.btn-primary[data-state="cancel"] .spinner { display: none; }
 .actions {
   display: flex;
   align-items: center;
@@ -2508,7 +2509,6 @@ body[data-theme=dark] .library-player-dock{
           <span class="spinner" aria-hidden="true"></span>
           <span id="generate-label">Generate voice</span>
         </button>
-        <button class="btn-secondary cancel-generation" id="cancel-generation-btn" type="button" disabled>Cancel</button>
       </div>
 
       <div class="integrity-line" id="integrity-line" aria-live="polite">Standard · On this phone · Neural pronunciation</div>
@@ -3425,6 +3425,7 @@ function disposeEngine(reason = 'Engine settings changed.') {
 }
 
 function setGenBtn(label, state) {
+  if (generationController && state === 'busy') { label = 'Cancel generation'; state = 'cancel'; }
   $('generate-label').textContent = label;
   $('generate-btn').dataset.state = state;
   if (state === 'busy') $('generate-btn').setAttribute('data-busy', ''); else $('generate-btn').removeAttribute('data-busy');
@@ -4307,6 +4308,16 @@ async function synthesizeOnline(text, modelQuality = 'high', onChunk = null, sig
 }
 
 $('generate-btn').addEventListener('click', async () => {
+  if (generationController) {
+    const controller = generationController;
+    setGenBtn('Cancelling…', 'cancel');
+    controller.abort();
+    if (dlCtl) { downloadAborted = true; dlCtl.abort(); }
+    disposeEngine('Generation cancelled.');
+    stopStreamPlayback();
+    bee.classList.remove('synthesizing');
+    return;
+  }
   const text = textarea.value.trim();
   if (!text) { textarea.focus(); return; }
   primePlaybackAudioContext();
@@ -4318,7 +4329,7 @@ $('generate-btn').addEventListener('click', async () => {
   const controller = new AbortController();
   generationController = controller;
   const signal = controller.signal;
-  $('cancel-generation-btn').disabled = false;
+  setGenBtn('Cancel generation', 'cancel');
   const streamingRequested = store.get('agogo_delivery', 'complete') === 'streaming';
   const streamSession = streamingRequested ? beginStreamPlayback() : null;
   const useStreaming = !!streamSession;
@@ -4371,20 +4382,11 @@ $('generate-btn').addEventListener('click', async () => {
     }
   } finally {
     if (generationController === controller) generationController = null;
-    $('cancel-generation-btn').disabled = true;
     $('generate-btn').disabled = false;
+    setGenBtn('Generate voice', 'idle');
   }
 });
 
-$('cancel-generation-btn').addEventListener('click', () => {
-  if (!generationController) return;
-  generationController.abort();
-  if (dlCtl) { downloadAborted = true; dlCtl.abort(); }
-  disposeEngine('Generation cancelled.');
-  stopStreamPlayback();
-  bee.classList.remove('synthesizing');
-  $('cancel-generation-btn').disabled = true;
-});
 
 /* ═══ Audio file naming, downloads and sharing ═══ */
 function audioFilename(text, extension) {

@@ -1806,6 +1806,9 @@ body:has(.library-player-dock.expanded){padding-bottom:190px}
   #tab-library .lib-actions{justify-content:flex-end;margin-right:0}
 }
 
+
+/* Entering Studio starts at the Moni greeting, without changing Library scroll. */
+#tab-studio .greeting{scroll-margin-top:calc(var(--site-header-height,82px) + 8px)}
 </style>
 <style id="agogo-v0611-polish">
 /* Three sample actions: two short choices above one centred longer choice. */
@@ -3231,6 +3234,10 @@ function switchTab(name) {
   }
   tabButtons.forEach(b => { b.classList.toggle('active', b.dataset.tab === name); b.setAttribute('aria-selected', b.dataset.tab === name); });
   Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
+  if (name === 'studio') {
+    const greeting = panels.studio.querySelector('.greeting');
+    if (greeting) requestAnimationFrame(() => greeting.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  }
 }
 tabButtons.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 

@@ -2246,6 +2246,24 @@ body[data-theme=dark] .library-player-dock{
   }
 }
 </style>
+
+<style id="agogo-tablet-library-action-spacing">
+/* Keep Library actions inside the filename column's available width on tablets. */
+@media (min-width:681px) and (max-width:1024px){
+  #tab-library .lib-actions{
+    width:calc(100% - 68px);
+    min-width:0;
+    margin:5px 0 7px 68px;
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:clamp(8px,1.8vw,18px);
+  }
+  #tab-library .lib-actions .icon-btn{margin-left:0}
+  #tab-library .lib-actions .lib-action{flex:0 0 32px}
+}
+</style>
 </head>
 <body>
 

@@ -2,8 +2,35 @@
    Keeps the existing ONNX Runtime + G2P + VITS architecture. */
 let ortRuntime = null, g2p = null, vits = null, cfg;
 let initializationPromise = null;
+let initStage = 'worker.script.loaded';
 const post = (message, transfer) => self.postMessage(message, transfer || []);
 const describeError = error => ({ name: error?.name || 'Error', message: error?.message || String(error), stack: error?.stack || '', code: error?.code || 'INFERENCE_FAILED' });
+
+self.addEventListener('error', event => {
+  try {
+    post({
+      type: 'runtime.crash',
+      stage: initStage,
+      message: event.error?.message || String(event.error || event.message || 'Worker global error without message'),
+      filename: event.filename || '',
+      line: event.lineno || 0,
+      column: event.colno || 0,
+      stack: event.error?.stack || ''
+    });
+  } catch (_) {}
+});
+
+self.addEventListener('unhandledrejection', event => {
+  try {
+    const reason = event.reason;
+    post({
+      type: 'runtime.unhandledrejection',
+      stage: initStage,
+      message: reason?.message || String(reason || 'Unhandled worker promise rejection'),
+      stack: reason?.stack || ''
+    });
+  } catch (_) {}
+});
 const ORT_VERSION = '1.31.1';
 const ORT_PROXY_BASE = 'https://agogo-proxy.ugartworks-comp.workers.dev/runtime/';
 const ORT_SCRIPT = 'ort.webgpu.min.js';
@@ -335,19 +362,24 @@ async function installRuntimeAssetCache() {
 }
 
 async function initialize() {
+  initStage = 'init.config';
   cfg = self.__agogoConfig;
   post({ type: 'status', text: 'Preparing the voice engine…' });
+  initStage = 'init.runtime-cache';
   await installRuntimeAssetCache();
   try {
     if (typeof ort !== 'undefined' && ort && ort.InferenceSession) ortRuntime = ort;
     else if (self.ort && self.ort.InferenceSession) ortRuntime = self.ort;
     else {
+      initStage = 'init.runtime-fetch';
       const runtimeResponse = await fetch(ORT_PROXY_BASE + ORT_SCRIPT, { cache: 'force-cache' });
       if (!runtimeResponse.ok) throw new Error(`Runtime proxy returned HTTP ${runtimeResponse.status}`);
+      initStage = 'init.runtime-read';
       const runtimeSource = await runtimeResponse.text();
       if (!runtimeSource || runtimeSource.length < 20000) throw new Error('Runtime script response is empty or truncated.');
       const runtimeBlob = new Blob([runtimeSource], { type: 'text/javascript' });
       const runtimeUrl = URL.createObjectURL(runtimeBlob);
+      initStage = 'init.runtime-import';
       try { importScripts(runtimeUrl); } finally { URL.revokeObjectURL(runtimeUrl); }
       ortRuntime = (typeof ort !== 'undefined' && ort) ? ort : self.ort;
     }
@@ -356,12 +388,14 @@ async function initialize() {
     else if (self.ort && self.ort.InferenceSession) ortRuntime = self.ort;
     if (!ortRuntime) throw Object.assign(new Error('Could not load the pinned WebGPU-enabled ONNX Runtime from the agogoTTS proxy. ' + (error?.message || String(error))), { code: 'ORT_SCRIPT_LOAD_FAILED' });
   }
+  initStage = 'init.runtime-validate';
   if (!ortRuntime || !ortRuntime.InferenceSession) throw Object.assign(new Error('ONNX Runtime script loaded but did not expose InferenceSession.'), { code: 'ORT_SCRIPT_INVALID' });
 
   post({ type: 'status', text: 'Preparing audio processing…' });
   // Keep the worker dedicated: ONNX Runtime's internal wasm.proxy worker is
   // incompatible with WebGPU because GPU buffers cannot be transferred.
   // The app's own dedicated worker is the supported WebGPU pattern.
+  initStage = 'init.wasm-config';
   const coreCount = Math.max(1, Number(self.navigator?.hardwareConcurrency) || 2);
   const canUseWasmThreads = !!self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
   // numThreads includes the dedicated worker's calling thread; reserve one
@@ -376,6 +410,7 @@ async function initialize() {
   // G2P stays on WASM (small model); VITS is WebGPU-first with WASM operator
   // fallback so models with unsupported GPU ops still run correctly.
   ortRuntime.env.webgpu.powerPreference = 'high-performance';
+  initStage = 'init.webgpu-adapter';
   let adapterInfo = 'unavailable';
   try {
     if (self.navigator?.gpu?.requestAdapter) {
@@ -415,15 +450,18 @@ async function initialize() {
   }
   let sharedMemoryAvailable = false;
   try { new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true }); sharedMemoryAvailable = true; } catch (_) {}
+  initStage = 'init.environment-report';
   post({ type: 'environment', crossOriginIsolated: !!self.crossOriginIsolated, hardwareConcurrency: self.navigator?.hardwareConcurrency || 'unknown', deviceMemoryGB: self.navigator?.deviceMemory || 'unknown', userAgent: self.navigator?.userAgent || 'unknown', sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined', sharedWasmMemory: sharedMemoryAvailable, configuredWasmThreads: ortRuntime.env.wasm.numThreads, wasmSimdFlag: ortRuntime.env.wasm.simd ?? 'default', webgpuAvailable: !!webgpuAdapter, webgpuAdapter: adapterInfo, ortVersion: ortRuntime.env.versions?.web || ortRuntime.env.versions?.common || ORT_VERSION, model: cfg.models[1] });
 
   if (cfg.g2pMode !== 'hardcoded') {
+    initStage = 'init.g2p-model-buffer';
     post({ type: 'status', text: 'Preparing pronunciation…' });
     const started = performance.now();
     const bufferStarted = performance.now();
     const bytes = await modelBuffer(cfg.models[0]);
     post({ type: 'metric', name: 'g2p_model_buffer', value: Math.round(performance.now() - bufferStarted), model: cfg.models[0], bytes: bytes.byteLength });
     const createStarted = performance.now();
+    initStage = 'init.g2p-session';
     g2p = await ortRuntime.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', executionMode: 'sequential' });
     post({ type: 'metric', name: 'g2p_session_create', value: Math.round(performance.now() - createStarted), model: cfg.models[0] });
     post({ type: 'metric', name: 'g2p_total_init', value: Math.round(performance.now() - started), model: cfg.models[0] });
@@ -432,10 +470,12 @@ async function initialize() {
   const vitsStarted = performance.now();
   const voiceName = cfg.models[1];
   const bufferStarted = performance.now();
+  initStage = 'init.vits-model-buffer';
   const voiceBytes = await modelBuffer(voiceName);
   post({ type: 'metric', name: 'vits_model_buffer', value: Math.round(performance.now() - bufferStarted), model: voiceName, bytes: voiceBytes.byteLength });
   const createStarted = performance.now();
   if (webgpuAdapter) {
+    initStage = 'init.vits-session-webgpu';
     try {
       vits = await ortRuntime.InferenceSession.create(voiceBytes, {
         executionProviders: ['webgpu', 'wasm'],
@@ -445,6 +485,7 @@ async function initialize() {
       vitsProvider = 'webgpu + wasm fallback';
     } catch (gpuError) {
       post({ type: 'runtime.warning', message: `VITS WebGPU session failed; retrying with WASM: ${gpuError?.message || String(gpuError)}` });
+      initStage = 'init.vits-session-wasm-fallback';
       vits = await ortRuntime.InferenceSession.create(voiceBytes, {
         executionProviders: ['wasm'],
         graphOptimizationLevel: 'all',
@@ -453,6 +494,7 @@ async function initialize() {
       vitsProvider = 'wasm fallback';
     }
   } else {
+    initStage = 'init.vits-session-wasm';
     vits = await ortRuntime.InferenceSession.create(voiceBytes, {
       executionProviders: ['wasm'],
       graphOptimizationLevel: 'all',
@@ -463,6 +505,7 @@ async function initialize() {
   post({ type: 'metric', name: 'vits_session_create', value: Math.round(performance.now() - createStarted), model: voiceName, provider: vitsProvider });
   post({ type: 'metric', name: 'vits_total_init', value: Math.round(performance.now() - vitsStarted), model: voiceName });
   post({ type: 'engine', provider: vitsProvider, webgpuAvailable: !!webgpuAdapter, adapter: adapterInfo });
+  initStage = 'init.ready';
   post({ type: 'ready' });
 }
 
@@ -479,6 +522,6 @@ self.onmessage = async ({ data }) => {
     }
   } catch (error) {
     const detail = describeError(error);
-    post({ type: 'error', id: data.id, code: detail.code, message: detail.message, stack: detail.stack, name: detail.name });
+    post({ type: 'error', id: data.id, code: detail.code, message: detail.message, stack: detail.stack, name: detail.name, stage: initStage });
   }
 };

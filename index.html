@@ -2144,6 +2144,15 @@ body[data-theme=dark] .library-player-dock{
 @media (min-width:391px) and (max-width:680px){
   #tab-library .library-controls{margin-right:-8px}
 }
+
+
+/* Tablet Library controls: let the search take the spare track and anchor Filter at the right. */
+@media (min-width:681px) and (max-width:1024px){
+  #tab-library .library-controls{
+    grid-template-columns:minmax(0,1fr) auto;
+    margin-right:-16px;
+  }
+}
 </style>
 </head>
 <body>

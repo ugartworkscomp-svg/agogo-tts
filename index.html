@@ -2138,6 +2138,12 @@ body[data-theme=dark] .library-player-dock{
   .dock-controls .dock-main-play{width:30px}
   .dock-speed-wrap{margin-left:2px;padding-left:4px}
 }
+
+
+/* Reduce the right gutter after the Library filter on wider phones. */
+@media (min-width:391px) and (max-width:680px){
+  #tab-library .library-controls{margin-right:-8px}
+}
 </style>
 </head>
 <body>
@@ -4900,8 +4906,3 @@ if ('serviceWorker' in navigator) {
 
 </body>
 </html>
-
-/* On wider phones, bring the filter control closer to the right screen edge. */
-@media (min-width:391px) and (max-width:680px){
-  #tab-library .library-controls{margin-right:-8px}
-}

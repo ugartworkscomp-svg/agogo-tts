@@ -31,6 +31,13 @@ self.addEventListener('unhandledrejection', event => {
     });
   } catch (_) {}
 });
+
+self.addEventListener('messageerror', event => {
+  try { post({ type: 'runtime.messageerror', stage: initStage, message: 'Worker received an unreadable message.' }); } catch (_) {}
+});
+
+// First executable handshake: confirms the worker script parsed and began running.
+post({ type: 'worker.boot', stage: initStage, scriptURL: self.location?.href || '', userAgent: self.navigator?.userAgent || '' });
 const ORT_VERSION = '1.31.1';
 const ORT_PROXY_BASE = 'https://agogo-proxy.ugartworks-comp.workers.dev/runtime/';
 const ORT_SCRIPT = 'ort.webgpu.min.js';

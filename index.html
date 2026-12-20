@@ -658,6 +658,9 @@ textarea:focus {
 }
 
 /* ---- Actions ---- */
+.cancel-generation { border-color: rgba(181,86,58,.45); color: var(--terracotta); padding: 10px 16px; }
+.cancel-generation:hover { background: rgba(181,86,58,.07); }
+.cancel-generation[hidden] { display: none; }
 .actions {
   display: flex;
   align-items: center;
@@ -2505,6 +2508,7 @@ body[data-theme=dark] .library-player-dock{
           <span class="spinner" aria-hidden="true"></span>
           <span id="generate-label">Generate voice</span>
         </button>
+        <button class="btn-secondary cancel-generation" id="cancel-generation-btn" type="button" hidden>Cancel</button>
       </div>
 
       <div class="integrity-line" id="integrity-line" aria-live="polite">Standard · On this phone · Neural pronunciation</div>
@@ -3410,6 +3414,7 @@ const ENGINE = {
 };
 
 let engine = null, speakId = 0, dlCtl = null, downloadAborted = false;
+let generationController = null;
 function disposeEngine(reason = 'Engine settings changed.') {
   const old = engine; engine = null;
   if (!old) return;
@@ -3777,13 +3782,19 @@ function getEngine() {
   return (engine = { w, pending, ready });
 }
 
-async function synthesizeLocal(text, onChunk = null) {
+async function synthesizeLocal(text, onChunk = null, signal = null) {
   setStatus('Preparing pronunciation…', 'ochre');
-  const e = getEngine(); await e.ready;
+  const e = getEngine();
+  if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
+  await Promise.race([e.ready, new Promise((_, reject) => signal?.addEventListener('abort', () => reject(Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' })), { once: true }))]);
+  if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
   const id = ++speakId;
   setStatus(onChunk ? 'Producing and playing your voice…' : 'Synthesizing your voice…', 'terracotta');
   const out = await new Promise((res, rej) => {
-    e.pending.set(id, { res, rej, onChunk });
+    const abort = () => { e.pending.delete(id); rej(Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' })); };
+    signal?.addEventListener('abort', abort, { once: true });
+    e.pending.set(id, { res: value => { signal?.removeEventListener('abort', abort); res(value); }, rej: error => { signal?.removeEventListener('abort', abort); rej(error); }, onChunk });
+    if (signal?.aborted) { abort(); return; }
     e.w.postMessage({ type: 'speak', id, text, speed: currentSpeed, stream: !!onChunk });
   });
   return out.wav instanceof Blob ? out.wav : new Blob([out.wav], { type: 'audio/wav' });
@@ -4248,14 +4259,14 @@ function makeWavHeader(dataBytes, sampleRate = 22050) {
   return header;
 }
 
-async function synthesizeOnline(text, modelQuality = 'high', onChunk = null) {
+async function synthesizeOnline(text, modelQuality = 'high', onChunk = null, signal = null) {
   const model = modelQuality === 'high' ? 'fp32' : 'int8';
   const toneMode = g2pMode === 'hardcoded' ? 'hardcoded' : 'neural';
   const body = JSON.stringify({ text, model, tone_mode: toneMode });
   if (!onChunk) {
     setStatus('Generating with the cloud voice…', 'terracotta');
     const response = await fetch(CLOUD_TTS_API + '/v1/tts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal
     });
     if (!response.ok) {
       let detail = ''; try { detail = (await response.json()).detail || ''; } catch (_) {}
@@ -4268,7 +4279,7 @@ async function synthesizeOnline(text, modelQuality = 'high', onChunk = null) {
 
   setStatus('Connecting to the cloud voice…', 'terracotta');
   const response = await fetch(CLOUD_TTS_API + '/v1/tts/stream', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal
   });
   if (!response.ok) {
     let detail = ''; try { detail = (await response.json()).detail || ''; } catch (_) {}
@@ -4304,6 +4315,10 @@ $('generate-btn').addEventListener('click', async () => {
   window.GraphiteOrb?.setState('thinking'); window.GraphiteOrb?.setLevel(0);
   $('audio-result').classList.add('hidden');
   bee.classList.add('synthesizing');
+  const controller = new AbortController();
+  generationController = controller;
+  const signal = controller.signal;
+  $('cancel-generation-btn').hidden = false;
   const streamingRequested = store.get('agogo_delivery', 'complete') === 'streaming';
   const streamSession = streamingRequested ? beginStreamPlayback() : null;
   const useStreaming = !!streamSession;
@@ -4316,14 +4331,15 @@ $('generate-btn').addEventListener('click', async () => {
     let blob;
     if (processingMode === 'online') {
       showGenerationProgress('Connecting to agogoTTS cloud…', 0, true);
-      blob = await synthesizeOnline(text, currentQuality, useStreaming ? enqueueStreamChunk : null);
+      blob = await synthesizeOnline(text, currentQuality, useStreaming ? enqueueStreamChunk : null, signal);
     } else {
       setStatus('Checking voice models…', 'ochre');
       const ok = await ensureModelDownloaded();
-      if (!ok) { bee.classList.remove('synthesizing'); setStatus('Cancelled.', 'ready'); hideGenerationProgress(); return; }
+      if (!ok || signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
       showGenerationProgress('Preparing pronunciation…', 0, false);
-      blob = await synthesizeLocal(text, useStreaming ? enqueueStreamChunk : null);
+      blob = await synthesizeLocal(text, useStreaming ? enqueueStreamChunk : null, signal);
     }
+    if (signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
     bee.classList.remove('synthesizing');
 
     setCurrentAudio(blob, useStreaming, text);
@@ -4342,13 +4358,32 @@ $('generate-btn').addEventListener('click', async () => {
     stopStreamPlayback();
     bee.classList.remove('synthesizing');
     window.GraphiteOrb?.setState('idle'); window.GraphiteOrb?.setLevel(0);
-    setStatus('Something went wrong.', 'ready');
-    hideGenerationProgress();
-    diagnose('generation.failed', `stage=${diagnosticStage}`, e);
-    showToast('We could not generate the voice. Please try again. If the problem continues, reload agogoTTS.', 'error', 7000);
+    if (e?.name === 'AbortError' || signal.aborted) {
+      setStatus('Generation cancelled.', 'ready');
+      hideGenerationProgress();
+      window.GraphiteOrb?.setState('idle'); window.GraphiteOrb?.setLevel(0);
+      showToast('Generation cancelled. No incomplete recording was saved.', 'info', 3500);
+    } else {
+      setStatus('Something went wrong.', 'ready');
+      hideGenerationProgress();
+      diagnose('generation.failed', `stage=${diagnosticStage}`, e);
+      showToast('We could not generate the voice. Please try again. If the problem continues, reload agogoTTS.', 'error', 7000);
+    }
   } finally {
+    if (generationController === controller) generationController = null;
+    $('cancel-generation-btn').hidden = true;
     $('generate-btn').disabled = false;
   }
+});
+
+$('cancel-generation-btn').addEventListener('click', () => {
+  if (!generationController) return;
+  generationController.abort();
+  if (dlCtl) { downloadAborted = true; dlCtl.abort(); }
+  disposeEngine('Generation cancelled.');
+  stopStreamPlayback();
+  bee.classList.remove('synthesizing');
+  $('cancel-generation-btn').hidden = true;
 });
 
 /* ═══ Audio file naming, downloads and sharing ═══ */

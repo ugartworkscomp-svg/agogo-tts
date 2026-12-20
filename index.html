@@ -3798,6 +3798,8 @@ function getEngine() {
         diagnose('inference.timing', `${d.name}=${d.value}ms${extras ? '; ' + extras : ''}`);
       }
       else if (d.type === 'runtime.warning') diagnose('runtime.warning', d.message || 'ONNX Runtime warning');
+      else if (d.type === 'runtime.crash') diagnose('worker.global.error', `stage=${d.stage}; message=${d.message}; filename=${d.filename}; line=${d.line}; column=${d.column}; stack=${d.stack || 'not supplied'}`, Object.assign(new Error(d.message || 'Worker global error'), { stack: d.stack || '' }));
+      else if (d.type === 'runtime.unhandledrejection') diagnose('worker.unhandled.rejection', `stage=${d.stage}; message=${d.message}; stack=${d.stack || 'not supplied'}`, Object.assign(new Error(d.message || 'Worker unhandled rejection'), { stack: d.stack || '' }));
       else if (d.type === 'runtime.asset') diagnose('runtime.wasm_asset', `file=${d.file}; HTTP=${d.status}; contentType=${d.contentType}; bytes=${d.contentLength}`);
       else if (d.type === 'audio_chunk') {
         const job = pending.get(d.id);
@@ -3809,13 +3811,13 @@ function getEngine() {
       }
       else if (d.type === 'error') {
         const e = Object.assign(new Error(d.message), { code: d.code, stack: d.stack });
-        diagnose('worker.reported.error', `workerCode=${d.code || 'unknown'}; workerStack=${d.stack || 'not supplied'}`, e);
+        diagnose('worker.reported.error', `stage=${d.stage || 'unknown'}; workerCode=${d.code || 'unknown'}; workerStack=${d.stack || 'not supplied'}`, e);
         if (d.id && pending.has(d.id)) { pending.get(d.id).rej(e); pending.delete(d.id); }
         else failInit(e);
       }
     };
     w.onerror = (ev) => {
-      const detail = `message=${ev.message || 'unknown'}; filename=${ev.filename || 'unknown'}; line=${ev.lineno || 0}; column=${ev.colno || 0}`;
+      const detail = `message=${ev.message || 'unknown'}; error=${ev.error?.message || 'unknown'}; filename=${ev.filename || 'unknown'}; line=${ev.lineno || 0}; column=${ev.colno || 0}; stack=${ev.error?.stack || 'not supplied'}`;
       diagnose('worker.runtime.error', detail);
       failInit(new Error('Worker runtime error: ' + detail));
     };

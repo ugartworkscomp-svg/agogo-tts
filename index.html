@@ -4329,6 +4329,8 @@ $('generate-btn').addEventListener('click', async () => {
   const controller = new AbortController();
   generationController = controller;
   const signal = controller.signal;
+  // Keep the active button clickable so its second press can cancel synthesis.
+  $('generate-btn').disabled = false;
   setGenBtn('Cancel generation', 'cancel');
   const streamingRequested = store.get('agogo_delivery', 'complete') === 'streaming';
   const streamSession = streamingRequested ? beginStreamPlayback() : null;

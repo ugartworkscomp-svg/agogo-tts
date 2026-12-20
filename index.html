@@ -658,9 +658,9 @@ textarea:focus {
 }
 
 /* ---- Actions ---- */
-.cancel-generation { border-color: rgba(181,86,58,.45); color: var(--terracotta); padding: 10px 16px; }
+.cancel-generation { border-color: rgba(181,86,58,.45); color: var(--terracotta); padding: 10px 16px; white-space: nowrap; }
 .cancel-generation:hover { background: rgba(181,86,58,.07); }
-.cancel-generation[hidden] { display: none; }
+.cancel-generation:disabled { opacity: .48; cursor: not-allowed; }
 .actions {
   display: flex;
   align-items: center;
@@ -2508,7 +2508,7 @@ body[data-theme=dark] .library-player-dock{
           <span class="spinner" aria-hidden="true"></span>
           <span id="generate-label">Generate voice</span>
         </button>
-        <button class="btn-secondary cancel-generation" id="cancel-generation-btn" type="button" hidden>Cancel</button>
+        <button class="btn-secondary cancel-generation" id="cancel-generation-btn" type="button" disabled>Cancel</button>
       </div>
 
       <div class="integrity-line" id="integrity-line" aria-live="polite">Standard · On this phone · Neural pronunciation</div>
@@ -4318,7 +4318,7 @@ $('generate-btn').addEventListener('click', async () => {
   const controller = new AbortController();
   generationController = controller;
   const signal = controller.signal;
-  $('cancel-generation-btn').hidden = false;
+  $('cancel-generation-btn').disabled = false;
   const streamingRequested = store.get('agogo_delivery', 'complete') === 'streaming';
   const streamSession = streamingRequested ? beginStreamPlayback() : null;
   const useStreaming = !!streamSession;
@@ -4371,7 +4371,7 @@ $('generate-btn').addEventListener('click', async () => {
     }
   } finally {
     if (generationController === controller) generationController = null;
-    $('cancel-generation-btn').hidden = true;
+    $('cancel-generation-btn').disabled = true;
     $('generate-btn').disabled = false;
   }
 });
@@ -4383,7 +4383,7 @@ $('cancel-generation-btn').addEventListener('click', () => {
   disposeEngine('Generation cancelled.');
   stopStreamPlayback();
   bee.classList.remove('synthesizing');
-  $('cancel-generation-btn').hidden = true;
+  $('cancel-generation-btn').disabled = true;
 });
 
 /* ═══ Audio file naming, downloads and sharing ═══ */

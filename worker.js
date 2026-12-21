@@ -378,16 +378,12 @@ async function initialize() {
     if (typeof ort !== 'undefined' && ort && ort.InferenceSession) ortRuntime = ort;
     else if (self.ort && self.ort.InferenceSession) ortRuntime = self.ort;
     else {
-      initStage = 'init.runtime-fetch';
-      const runtimeResponse = await fetch(ORT_PROXY_BASE + ORT_SCRIPT, { cache: 'force-cache' });
-      if (!runtimeResponse.ok) throw new Error(`Runtime proxy returned HTTP ${runtimeResponse.status}`);
-      initStage = 'init.runtime-read';
-      const runtimeSource = await runtimeResponse.text();
-      if (!runtimeSource || runtimeSource.length < 20000) throw new Error('Runtime script response is empty or truncated.');
-      const runtimeBlob = new Blob([runtimeSource], { type: 'text/javascript' });
-      const runtimeUrl = URL.createObjectURL(runtimeBlob);
       initStage = 'init.runtime-import';
-      try { importScripts(runtimeUrl); } finally { URL.revokeObjectURL(runtimeUrl); }
+      // Load ORT from its canonical HTTPS URL. Importing a Blob copy changes
+      // the base URL used by ORT's dynamic WASM-module imports to blob:, which
+      // fails in browsers that cannot fetch dynamically imported Blob modules.
+      // Keep the runtime and its WASM assets on the same proxy origin.
+      importScripts(ORT_PROXY_BASE + ORT_SCRIPT);
       ortRuntime = (typeof ort !== 'undefined' && ort) ? ort : self.ort;
     }
   } catch (error) {

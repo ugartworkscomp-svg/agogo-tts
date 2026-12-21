@@ -3335,6 +3335,7 @@ document.addEventListener('keydown', event => {
    ══════════════════════════════════════════════════════════ */
 let currentQuality = store.get('agogo_quality', 'standard');
 if (!['standard', 'high'].includes(currentQuality)) currentQuality = 'standard';
+store.set('agogo_quality', currentQuality);
 let currentProcessing = store.get('agogo_processing', 'device');
 if (!['device', 'online'].includes(currentProcessing)) currentProcessing = 'device';
 let currentSpeed = Number(store.get('agogo_speed', '1')) || 1;
@@ -3379,12 +3380,22 @@ updateProcessingModeUI();
 document.querySelectorAll('.segmented').forEach(group => {
   const setting = group.dataset.setting;
   const fallback = setting === 'speed' ? '1' : setting === 'g2p' ? 'neural' : setting === 'delivery' ? 'complete' : setting === 'theme' ? 'light' : setting === 'processing' ? 'device' : 'standard';
-  const savedValue = store.get('agogo_' + setting, fallback);
+  const savedValue = setting === 'quality' ? currentQuality
+    : setting === 'g2p' ? g2pMode
+    : store.get('agogo_' + setting, fallback);
   group.querySelectorAll('button').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.value === savedValue);
     btn.setAttribute('aria-pressed', String(btn.dataset.value === savedValue));
     btn.addEventListener('click', () => {
       const val = btn.dataset.value;
+      // Quality and pronunciation model configuration must not change while
+      // a generation is using (or downloading) its selected model set.
+      if ((setting === 'quality' || setting === 'g2p') && generationController) {
+        showToast('Finish or cancel the current generation before changing voice models.', 'warning', 3500);
+        return;
+      }
+      if (setting === 'quality' && !['standard', 'high'].includes(val)) return;
+      if (setting === 'g2p' && !['neural', 'hardcoded'].includes(val)) return;
       store.set('agogo_' + setting, val);
       document.querySelectorAll(`.segmented[data-setting="${setting}"] button`).forEach(b => {
         const active = b.dataset.value === val;

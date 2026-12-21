@@ -407,7 +407,10 @@ async function initialize() {
     ? Math.max(1, Math.min(4, coreCount - 1))
     : 1;
   ortRuntime.env.wasm.proxy = false;
-  ortRuntime.env.wasm.wasmPaths = ORT_PROXY_BASE;
+  ortRuntime.env.wasm.wasmPaths = {
+    mjs: ORT_PROXY_BASE + 'ort-wasm-simd-threaded.jsep.mjs',
+    wasm: ORT_PROXY_BASE + 'ort-wasm-simd-threaded.jsep.wasm'
+  };
 
   // Request the discrete/high-performance adapter before creating any session.
   // G2P stays on WASM (small model); VITS is WebGPU-first with WASM operator

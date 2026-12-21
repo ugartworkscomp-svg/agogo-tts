@@ -3896,14 +3896,16 @@ async function preflightWorkerAsset() {
     // Compare browser worker startup paths without initializing ONNX or loading models.
     const basicSource = "self.onmessage = function(event) { self.postMessage(event.data === 'ping' ? 'pong' : 'unexpected'); };";
     const basicUrl = URL.createObjectURL(new Blob([basicSource], { type: 'text/javascript' }));
+    const sourceUrl = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }));
     try {
       await Promise.all([
         probeWorkerStartup('basic-blob', () => new Worker(basicUrl), null),
         probeWorkerStartup('same-origin-url', () => new Worker(new URL('worker.js', location.href)), 'worker.boot'),
-        probeWorkerStartup('inference-source-blob', () => new Worker(URL.createObjectURL(new Blob([body], { type: 'text/javascript' }))), 'worker.boot')
+        probeWorkerStartup('inference-source-blob', () => new Worker(sourceUrl), 'worker.boot')
       ]);
     } finally {
       URL.revokeObjectURL(basicUrl);
+      URL.revokeObjectURL(sourceUrl);
     }
   } catch (error) {
     diagnose('worker.preflight.failed', error?.message || String(error), error);

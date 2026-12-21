@@ -3338,6 +3338,7 @@ if (!['standard', 'high'].includes(currentQuality)) currentQuality = 'standard';
 store.set('agogo_quality', currentQuality);
 let currentProcessing = store.get('agogo_processing', 'device');
 if (!['device', 'online'].includes(currentProcessing)) currentProcessing = 'device';
+store.set('agogo_processing', currentProcessing);
 let currentSpeed = Number(store.get('agogo_speed', '1')) || 1;
 if (![0.75, 1, 1.25].includes(currentSpeed)) currentSpeed = 1;
 let g2pMode = store.get('agogo_g2p', 'neural');
@@ -3382,6 +3383,7 @@ document.querySelectorAll('.segmented').forEach(group => {
   const fallback = setting === 'speed' ? '1' : setting === 'g2p' ? 'neural' : setting === 'delivery' ? 'complete' : setting === 'theme' ? 'light' : setting === 'processing' ? 'device' : 'standard';
   const savedValue = setting === 'quality' ? currentQuality
     : setting === 'g2p' ? g2pMode
+    : setting === 'processing' ? currentProcessing
     : store.get('agogo_' + setting, fallback);
   group.querySelectorAll('button').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.value === savedValue);

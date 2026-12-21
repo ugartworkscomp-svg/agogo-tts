@@ -3239,10 +3239,12 @@ document.addEventListener('keydown',event => {
 const tabButtons = document.querySelectorAll('nav.tabs button');
 const panels = { studio: $('tab-studio'), library: $('tab-library'), settings: $('tab-settings') };
 function switchTab(name) {
-  // Leaving Studio discards its unsent text; leaving Library pauses playback but preserves the track.
+  // Leaving Studio clears its unsent text and generated preview; saved Library recordings remain untouched.
   if (name !== 'studio' && panels.studio.classList.contains('active')) {
     textarea.value = '';
     textarea.dispatchEvent(new Event('input'));
+    releaseCurrentAudio();
+    $('audio-result').classList.add('hidden');
   }
   if (name !== 'library') {
     const current = currentLibraryItem();

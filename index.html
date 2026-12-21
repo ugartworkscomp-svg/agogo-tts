@@ -3842,8 +3842,23 @@ function getEngine() {
   return (engine = { w, pending, ready });
 }
 
+async function preflightWorkerAsset() {
+  try {
+    const response = await fetch(new URL('worker.js', location.href), { cache: 'no-store' });
+    const body = await response.clone().text();
+    const prefix = body.slice(0, 100).replace(/\\s+/g, ' ');
+    const isHtml = /^\\s*(?:<!doctype\\s+html|<html)\\b/i.test(body);
+    const hasBoot = body.includes("worker.boot");
+    const bytes = new TextEncoder().encode(body).byteLength;
+    diagnose('worker.preflight', `status=${response.status}; ok=${response.ok}; contentType=${response.headers.get('content-type') || 'missing'}; contentLength=${response.headers.get('content-length') || 'missing'}; bytes=${bytes}; isHTML=${isHtml}; hasBootMarker=${hasBoot}; prefix=${prefix}`);
+  } catch (error) {
+    diagnose('worker.preflight.failed', error?.message || String(error), error);
+  }
+}
+
 async function synthesizeLocal(text, onChunk = null, signal = null) {
   setStatus('Preparing pronunciation…', 'ochre');
+  if (!engine) await preflightWorkerAsset();
   const e = getEngine();
   if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
   await Promise.race([e.ready, new Promise((_, reject) => signal?.addEventListener('abort', () => reject(Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' })), { once: true }))]);

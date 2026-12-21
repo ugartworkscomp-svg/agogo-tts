@@ -3388,12 +3388,12 @@ document.querySelectorAll('.segmented').forEach(group => {
     btn.setAttribute('aria-pressed', String(btn.dataset.value === savedValue));
     btn.addEventListener('click', () => {
       const val = btn.dataset.value;
-      // Quality and pronunciation model configuration must not change while
-      // a generation is using (or downloading) its selected model set.
-      if ((setting === 'quality' || setting === 'g2p') && generationController) {
+      // Processing route and voice configuration are immutable during a run.
+      if ((setting === 'processing' || setting === 'quality' || setting === 'g2p') && generationController) {
         showToast('Finish or cancel the current generation before changing voice models.', 'warning', 3500);
         return;
       }
+      if (setting === 'processing' && !['device', 'online'].includes(val)) return;
       if (setting === 'quality' && !['standard', 'high'].includes(val)) return;
       if (setting === 'g2p' && !['neural', 'hardcoded'].includes(val)) return;
       store.set('agogo_' + setting, val);
@@ -3752,10 +3752,11 @@ async function fetchModel(name, onProgress, signal) {
   diagnose('model.download.complete', `asset=${name}; bytes=${verified.size}; chunks=${chunkCount}; storage=IndexedDB`);
 }
 
-async function ensureModelDownloaded() {
+async function ensureModelDownloaded(quality = currentQuality, pronunciationMode = g2pMode) {
   if (!ENGINE.proxy) throw new Error('Engine proxy is missing.');
-  const q = currentQuality;
-  const files = (g2pMode === 'hardcoded') ? [ENGINE.models[q]] : [ENGINE.models.g2p, ENGINE.models[q]];
+  if (!['standard', 'high'].includes(quality) || !['neural', 'hardcoded'].includes(pronunciationMode)) throw new Error('Invalid offline voice configuration.');
+  const q = quality;
+  const files = (pronunciationMode === 'hardcoded') ? [ENGINE.models[q]] : [ENGINE.models.g2p, ENGINE.models[q]];
   const sizes = files.map(file => file === ENGINE.models.g2p ? ENGINE.sizesMB.g2p : ENGINE.sizesMB[q]);
   const totalMB = sizes.reduce((sum, value) => sum + value, 0);
   const alreadyStored = await Promise.all(files.map((file, i) => hasCompleteModel(file, ENGINE.expectedBytes[file])));
@@ -3785,8 +3786,10 @@ async function ensureModelDownloaded() {
 
 $('download-cancel').addEventListener('click', () => { if (dlCtl) dlCtl.abort(); downloadAborted = true; });
 
-async function getEngine(workerSource) {
-  if (engine) return engine;
+async function getEngine(workerSource, quality = currentQuality, pronunciationMode = g2pMode) {
+  if (!['standard', 'high'].includes(quality) || !['neural', 'hardcoded'].includes(pronunciationMode)) throw new Error('Invalid offline voice configuration.');
+  if (engine && engine.quality === quality && engine.g2pMode === pronunciationMode) return engine;
+  if (engine) disposeEngine('Offline voice configuration changed.');
   if (typeof workerSource !== 'string' || !workerSource.includes("worker.boot")) {
     throw new Error('The on-device inference worker source could not be loaded safely.');
   }
@@ -3866,15 +3869,15 @@ async function getEngine(workerSource) {
   w.postMessage({
     type: 'init',
     config: {
-      models: [ENGINE.models.g2p, ENGINE.models[currentQuality]],
+      models: [ENGINE.models.g2p, ENGINE.models[quality]],
       scales: ENGINE.scales,
       sampleRate: ENGINE.sampleRate,
       phonemeMap: ENGINE.phonemeMap,
       inputNames: ENGINE.inputNames,
-      g2pMode: g2pMode
+      g2pMode: pronunciationMode
     }
   });
-  return (engine = { w, pending, ready });
+  return (engine = { w, pending, ready, quality, g2pMode: pronunciationMode });
 }
 
 async function probeWorkerStartup(label, workerFactory, expectedType) {
@@ -3929,10 +3932,11 @@ async function preflightWorkerAsset() {
   return body;
 }
 
-async function synthesizeLocal(text, onChunk = null, signal = null) {
+async function synthesizeLocal(text, onChunk = null, signal = null, quality = currentQuality, pronunciationMode = g2pMode, speed = currentSpeed) {
   setStatus('Preparing pronunciation…', 'ochre');
-  const workerSource = !engine ? await preflightWorkerAsset() : null;
-  const e = await getEngine(workerSource);
+  const needsNewEngine = !engine || engine.quality !== quality || engine.g2pMode !== pronunciationMode;
+  const workerSource = needsNewEngine ? await preflightWorkerAsset() : null;
+  const e = await getEngine(workerSource, quality, pronunciationMode);
   if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
   await Promise.race([e.ready, new Promise((_, reject) => signal?.addEventListener('abort', () => reject(Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' })), { once: true }))]);
   if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
@@ -3943,7 +3947,7 @@ async function synthesizeLocal(text, onChunk = null, signal = null) {
     signal?.addEventListener('abort', abort, { once: true });
     e.pending.set(id, { res: value => { signal?.removeEventListener('abort', abort); res(value); }, rej: error => { signal?.removeEventListener('abort', abort); rej(error); }, onChunk });
     if (signal?.aborted) { abort(); return; }
-    e.w.postMessage({ type: 'speak', id, text, speed: currentSpeed, stream: !!onChunk });
+    e.w.postMessage({ type: 'speak', id, text, speed, stream: !!onChunk });
   });
   return out.wav instanceof Blob ? out.wav : new Blob([out.wav], { type: 'audio/wav' });
 }
@@ -4407,9 +4411,10 @@ function makeWavHeader(dataBytes, sampleRate = 22050) {
   return header;
 }
 
-async function synthesizeOnline(text, modelQuality = 'high', onChunk = null, signal = null) {
+async function synthesizeOnline(text, modelQuality = currentQuality, onChunk = null, signal = null, pronunciationMode = g2pMode) {
+  if (!['standard', 'high'].includes(modelQuality) || !['neural', 'hardcoded'].includes(pronunciationMode)) throw new Error('Invalid online voice configuration.');
   const model = modelQuality === 'high' ? 'fp32' : 'int8';
-  const toneMode = g2pMode === 'hardcoded' ? 'hardcoded' : 'neural';
+  const toneMode = pronunciationMode;
   const body = JSON.stringify({ text, model, tone_mode: toneMode });
   if (!onChunk) {
     setStatus('Generating with the cloud voice…', 'terracotta');
@@ -4421,7 +4426,9 @@ async function synthesizeOnline(text, modelQuality = 'high', onChunk = null, sig
       throw new Error(detail || `Cloud synthesis failed (HTTP ${response.status}).`);
     }
     const blob = await response.blob();
-    if (!blob.size || !/^audio\/wav/i.test(blob.type)) throw new Error('The cloud service returned an invalid WAV recording.');
+    if (blob.size < 44 || !/^audio\/wav(?:\s*;|$)/i.test(blob.type)) throw new Error('The cloud service returned an invalid WAV recording.');
+    const wavBytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+    if (String.fromCharCode(...wavBytes.slice(0, 4)) !== 'RIFF' || String.fromCharCode(...wavBytes.slice(8, 12)) !== 'WAVE') throw new Error('The cloud service response is not a valid WAV file.');
     return blob;
   }
 
@@ -4434,7 +4441,10 @@ async function synthesizeOnline(text, modelQuality = 'high', onChunk = null, sig
     throw new Error(detail || `Cloud streaming failed (HTTP ${response.status}).`);
   }
   if (!response.body?.getReader) throw new Error('This browser cannot receive streaming audio. Choose Complete audio.');
-  const sampleRate = Number(response.headers.get('X-Sample-Rate')) || 22050;
+  const expectedModel = modelQuality === 'high' ? 'fp32' : 'int8';
+  if (response.headers.get('X-Audio-Format') !== 'pcm_s16le' || response.headers.get('X-Model') !== expectedModel || response.headers.get('X-Tone-Mode') !== toneMode) throw new Error('The cloud stream metadata does not match the selected voice settings.');
+  const sampleRate = Number(response.headers.get('X-Sample-Rate'));
+  if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 96000) throw new Error('The cloud stream returned an invalid sample rate.');
   const reader = response.body.getReader(), parts = [];
   let totalBytes = 0, carry = null;
   while (true) {
@@ -4480,6 +4490,7 @@ $('generate-btn').addEventListener('click', async () => {
   // Keep the active button clickable so its second press can cancel synthesis.
   $('generate-btn').disabled = false;
   setGenBtn('Cancel generation', 'cancel');
+  const runConfig = Object.freeze({ processing: currentProcessing, quality: currentQuality, pronunciation: g2pMode, speed: currentSpeed });
   const streamingRequested = store.get('agogo_delivery', 'complete') === 'streaming';
   const streamSession = streamingRequested ? beginStreamPlayback() : null;
   const useStreaming = !!streamSession;
@@ -4487,18 +4498,17 @@ $('generate-btn').addEventListener('click', async () => {
   showGenerationProgress('Checking voice models…', 0, true);
 
   try {
-    const processingMode = currentProcessing;
-    if (processingMode === 'online' && !navigator.onLine) throw new Error('You are offline. Switch Processing location to Offline to generate speech on this device.');
+    if (runConfig.processing === 'online' && !navigator.onLine) throw new Error('You are offline. Switch Processing location to Offline to generate speech on this device.');
     let blob;
-    if (processingMode === 'online') {
+    if (runConfig.processing === 'online') {
       showGenerationProgress('Connecting to agogoTTS cloud…', 0, true);
-      blob = await synthesizeOnline(text, currentQuality, useStreaming ? enqueueStreamChunk : null, signal);
+      blob = await synthesizeOnline(text, runConfig.quality, useStreaming ? enqueueStreamChunk : null, signal, runConfig.pronunciation);
     } else {
       setStatus('Checking voice models…', 'ochre');
-      const ok = await ensureModelDownloaded();
+      const ok = await ensureModelDownloaded(runConfig.quality, runConfig.pronunciation);
       if (!ok || signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
       showGenerationProgress('Preparing pronunciation…', 0, false);
-      blob = await synthesizeLocal(text, useStreaming ? enqueueStreamChunk : null, signal);
+      blob = await synthesizeLocal(text, useStreaming ? enqueueStreamChunk : null, signal, runConfig.quality, runConfig.pronunciation, runConfig.speed);
     }
     if (signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
     bee.classList.remove('synthesizing');
@@ -4528,7 +4538,7 @@ $('generate-btn').addEventListener('click', async () => {
       setStatus('Something went wrong.', 'ready');
       hideGenerationProgress();
       diagnose('generation.failed', `stage=${diagnosticStage}`, e);
-      if (currentProcessing !== 'online') showOfflineDiagnostics();
+      if (runConfig.processing !== 'online') showOfflineDiagnostics();
       showToast('We could not generate the voice. Please try again. If the problem continues, reload agogoTTS.', 'error', 7000);
     }
   } finally {

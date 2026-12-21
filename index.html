@@ -3772,12 +3772,31 @@ async function ensureModelDownloaded() {
 
 $('download-cancel').addEventListener('click', () => { if (dlCtl) dlCtl.abort(); downloadAborted = true; });
 
-function getEngine() {
+async function getEngine(workerSource) {
   if (engine) return engine;
-  const w = new Worker('worker.js'), pending = new Map();
+  if (typeof workerSource !== 'string' || !workerSource.includes("worker.boot")) {
+    throw new Error('The on-device inference worker source could not be loaded safely.');
+  }
+  const workerBlobUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+  let w;
+  try {
+    w = new Worker(workerBlobUrl);
+    diagnose('worker.source.loaded', `Loaded inference worker from verified Blob source; bytes=${new TextEncoder().encode(workerSource).byteLength}`);
+  } catch (error) {
+    URL.revokeObjectURL(workerBlobUrl);
+    throw error;
+  }
+  const pending = new Map();
   let settled = false;
+  let blobUrlReleased = false;
+  const releaseBlobUrl = () => {
+    if (blobUrlReleased) return;
+    blobUrlReleased = true;
+    try { URL.revokeObjectURL(workerBlobUrl); } catch (_) {}
+  };
   const ready = new Promise((res, rej) => {
     const failInit = (error) => {
+      releaseBlobUrl();
       if (!settled) { settled = true; rej(error); }
       for (const job of pending.values()) job.rej(error);
       pending.clear();
@@ -3785,7 +3804,11 @@ function getEngine() {
       if (engine && engine.w === w) engine = null;
     };
     w.onmessage = ({ data: d }) => {
-      if (d.type === 'ready') { if (!settled) { settled = true; res(); } }
+      if (d.type === 'worker.boot') {
+        diagnose('worker.boot', `stage=${d.stage}; scriptURL=Blob worker; UA=${d.userAgent}`);
+        releaseBlobUrl();
+      }
+      else if (d.type === 'ready') { if (!settled) { settled = true; res(); } }
       else if (d.type === 'status') { setStatus(d.text, 'terracotta'); if (!$('generation-progress').hidden) showGenerationProgress(d.text, 0, true); }
       else if (d.type === 'progress') updateGenerationProgress(d);
       else if (d.type === 'environment') diagnose('runtime.environment', `ORT=${d.ortVersion}; model=${d.model}; WebGPU=${d.webgpuAvailable}; adapter=${d.webgpuAdapter}; crossOriginIsolated=${d.crossOriginIsolated}; hardwareConcurrency=${d.hardwareConcurrency}; deviceMemoryGB=${d.deviceMemoryGB}; SharedArrayBuffer=${d.sharedArrayBuffer}; sharedWasmMemory=${d.sharedWasmMemory}; configuredWasmThreads=${d.configuredWasmThreads}; wasmSIMD=${d.wasmSimdFlag}; UA=${d.userAgent}`);
@@ -3797,7 +3820,6 @@ function getEngine() {
         const extras = Object.entries(d).filter(([key]) => !['type','name','value'].includes(key)).map(([key,value]) => `${key}=${typeof value === 'object' ? JSON.stringify(value) : value}`).join('; ');
         diagnose('inference.timing', `${d.name}=${d.value}ms${extras ? '; ' + extras : ''}`);
       }
-      else if (d.type === 'worker.boot') diagnose('worker.boot', `stage=${d.stage}; scriptURL=${d.scriptURL}; UA=${d.userAgent}`);
       else if (d.type === 'runtime.messageerror') diagnose('worker.message.error', `stage=${d.stage}; ${d.message || 'Unreadable worker message'}`);
       else if (d.type === 'runtime.warning') diagnose('runtime.warning', d.message || 'ONNX Runtime warning');
       else if (d.type === 'runtime.crash') diagnose('worker.global.error', `stage=${d.stage}; message=${d.message}; filename=${d.filename}; line=${d.line}; column=${d.column}; stack=${d.stack || 'not supplied'}`, Object.assign(new Error(d.message || 'Worker global error'), { stack: d.stack || '' }));
@@ -3827,17 +3849,17 @@ function getEngine() {
     };
     w.onmessageerror = () => { const e = new Error('The voice worker returned an unreadable message (MessageEvent data could not be deserialized).'); diagnose('worker.message.error', '', e); failInit(e); };
   });
-  
-  w.postMessage({ 
-    type: 'init', 
-    config: { 
-      models: [ENGINE.models.g2p, ENGINE.models[currentQuality]], 
-      scales: ENGINE.scales, 
-      sampleRate: ENGINE.sampleRate, 
-      phonemeMap: ENGINE.phonemeMap, 
+
+  w.postMessage({
+    type: 'init',
+    config: {
+      models: [ENGINE.models.g2p, ENGINE.models[currentQuality]],
+      scales: ENGINE.scales,
+      sampleRate: ENGINE.sampleRate,
+      phonemeMap: ENGINE.phonemeMap,
       inputNames: ENGINE.inputNames,
       g2pMode: g2pMode
-    } 
+    }
   });
   return (engine = { w, pending, ready });
 }
@@ -3884,38 +3906,20 @@ async function probeWorkerStartup(label, workerFactory, expectedType) {
 }
 
 async function preflightWorkerAsset() {
-  try {
-    const response = await fetch(new URL('worker.js', location.href), { cache: 'no-store' });
-    const body = await response.clone().text();
-    const prefix = body.slice(0, 100).replace(/\\s+/g, ' ');
-    const isHtml = /^\\s*(?:<!doctype\\s+html|<html)\\b/i.test(body);
-    const hasBoot = body.includes("worker.boot");
-    const bytes = new TextEncoder().encode(body).byteLength;
-    diagnose('worker.preflight', `status=${response.status}; ok=${response.ok}; contentType=${response.headers.get('content-type') || 'missing'}; contentLength=${response.headers.get('content-length') || 'missing'}; bytes=${bytes}; isHTML=${isHtml}; hasBootMarker=${hasBoot}; prefix=${prefix}`);
-
-    // Compare browser worker startup paths without initializing ONNX or loading models.
-    const basicSource = "self.onmessage = function(event) { self.postMessage(event.data === 'ping' ? 'pong' : 'unexpected'); };";
-    const basicUrl = URL.createObjectURL(new Blob([basicSource], { type: 'text/javascript' }));
-    const sourceUrl = URL.createObjectURL(new Blob([body], { type: 'text/javascript' }));
-    try {
-      await Promise.all([
-        probeWorkerStartup('basic-blob', () => new Worker(basicUrl), null),
-        probeWorkerStartup('same-origin-url', () => new Worker(new URL('worker.js', location.href)), 'worker.boot'),
-        probeWorkerStartup('inference-source-blob', () => new Worker(sourceUrl), 'worker.boot')
-      ]);
-    } finally {
-      URL.revokeObjectURL(basicUrl);
-      URL.revokeObjectURL(sourceUrl);
-    }
-  } catch (error) {
-    diagnose('worker.preflight.failed', error?.message || String(error), error);
-  }
+  const response = await fetch(new URL('worker.js', location.href), { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not fetch the on-device inference worker (HTTP ${response.status}).`);
+  const body = await response.text();
+  const isHtml = /^\\s*(?:<!doctype\\s+html|<html)\\b/i.test(body);
+  if (isHtml || !body.includes('worker.boot')) throw new Error('The on-device inference worker response is not valid worker source.');
+  const bytes = new TextEncoder().encode(body).byteLength;
+  diagnose('worker.preflight', `status=${response.status}; contentType=${response.headers.get('content-type') || 'missing'}; bytes=${bytes}; sourceValid=true; loadingMode=blob`);
+  return body;
 }
 
 async function synthesizeLocal(text, onChunk = null, signal = null) {
   setStatus('Preparing pronunciation…', 'ochre');
-  if (!engine) await preflightWorkerAsset();
-  const e = getEngine();
+  const workerSource = !engine ? await preflightWorkerAsset() : null;
+  const e = await getEngine(workerSource);
   if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });
   await Promise.race([e.ready, new Promise((_, reject) => signal?.addEventListener('abort', () => reject(Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' })), { once: true }))]);
   if (signal?.aborted) throw Object.assign(new Error('Generation cancelled.'), { name: 'AbortError' });

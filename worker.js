@@ -379,11 +379,20 @@ async function initialize() {
     else if (self.ort && self.ort.InferenceSession) ortRuntime = self.ort;
     else {
       initStage = 'init.runtime-import';
-      // Load ORT from its canonical HTTPS URL. Importing a Blob copy changes
-      // the base URL used by ORT's dynamic WASM-module imports to blob:, which
-      // fails in browsers that cannot fetch dynamically imported Blob modules.
-      // Keep the runtime and its WASM assets on the same proxy origin.
-      importScripts(ORT_PROXY_BASE + ORT_SCRIPT);
+      // Fetch the runtime through the proxy, then import the verified script
+      // from a Blob URL. This avoids cross-origin importScripts() failures in
+      // Blob-backed workers while keeping WASM/JSEP assets on their explicit
+      // HTTPS proxy URLs configured below.
+      const runtimeResponse = await fetch(ORT_PROXY_BASE + ORT_SCRIPT, { cache: 'force-cache' });
+      if (!runtimeResponse.ok) throw new Error(`Runtime proxy returned HTTP ${runtimeResponse.status}`);
+      const runtimeType = runtimeResponse.headers.get('content-type') || '';
+      if (runtimeType.includes('text/html')) throw new Error('Runtime proxy returned HTML instead of JavaScript.');
+      const runtimeSource = await runtimeResponse.text();
+      if (!runtimeSource || runtimeSource.length < 20000 || !runtimeSource.includes('ONNX Runtime Web')) {
+        throw new Error(`Runtime script response is invalid or truncated (${runtimeSource.length} characters).`);
+      }
+      const runtimeBlobUrl = URL.createObjectURL(new Blob([runtimeSource], { type: 'text/javascript' }));
+      try { importScripts(runtimeBlobUrl); } finally { URL.revokeObjectURL(runtimeBlobUrl); }
       ortRuntime = (typeof ort !== 'undefined' && ort) ? ort : self.ort;
     }
   } catch (error) {

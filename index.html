@@ -3842,6 +3842,47 @@ function getEngine() {
   return (engine = { w, pending, ready });
 }
 
+async function probeWorkerStartup(label, workerFactory, expectedType) {
+  let worker;
+  const started = performance.now();
+  try {
+    worker = workerFactory();
+    const result = await new Promise(resolve => {
+      let finished = false;
+      const finish = value => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { worker.terminate(); } catch (_) {}
+        resolve(value);
+      };
+      const timer = setTimeout(() => finish({ outcome: 'timeout' }), 1800);
+      worker.onmessage = event => {
+        const data = event.data;
+        if (!expectedType || data?.type === expectedType || data === 'pong') {
+          finish({ outcome: 'message', messageType: data?.type || String(data), stage: data?.stage || '', scriptURL: data?.scriptURL || '' });
+        } else {
+          finish({ outcome: 'unexpected-message', messageType: data?.type || typeof data });
+        }
+      };
+      worker.onerror = event => finish({
+        outcome: 'error', eventType: event.type || 'unknown',
+        message: event.message || 'unknown', filename: event.filename || '',
+        line: event.lineno || 0, column: event.colno || 0
+      });
+      worker.onmessageerror = () => finish({ outcome: 'messageerror' });
+      if (!expectedType) worker.postMessage('ping');
+    });
+    diagnose('worker.probe.' + label, JSON.stringify({ ...result, elapsedMs: Math.round(performance.now() - started) }));
+    return result;
+  } catch (error) {
+    const result = { outcome: 'constructor-error', name: error?.name || 'Error', message: error?.message || String(error) };
+    diagnose('worker.probe.' + label, JSON.stringify(result), error);
+    try { worker?.terminate(); } catch (_) {}
+    return result;
+  }
+}
+
 async function preflightWorkerAsset() {
   try {
     const response = await fetch(new URL('worker.js', location.href), { cache: 'no-store' });
@@ -3851,6 +3892,19 @@ async function preflightWorkerAsset() {
     const hasBoot = body.includes("worker.boot");
     const bytes = new TextEncoder().encode(body).byteLength;
     diagnose('worker.preflight', `status=${response.status}; ok=${response.ok}; contentType=${response.headers.get('content-type') || 'missing'}; contentLength=${response.headers.get('content-length') || 'missing'}; bytes=${bytes}; isHTML=${isHtml}; hasBootMarker=${hasBoot}; prefix=${prefix}`);
+
+    // Compare browser worker startup paths without initializing ONNX or loading models.
+    const basicSource = "self.onmessage = function(event) { self.postMessage(event.data === 'ping' ? 'pong' : 'unexpected'); };";
+    const basicUrl = URL.createObjectURL(new Blob([basicSource], { type: 'text/javascript' }));
+    try {
+      await Promise.all([
+        probeWorkerStartup('basic-blob', () => new Worker(basicUrl), null),
+        probeWorkerStartup('same-origin-url', () => new Worker(new URL('worker.js', location.href)), 'worker.boot'),
+        probeWorkerStartup('inference-source-blob', () => new Worker(URL.createObjectURL(new Blob([body], { type: 'text/javascript' }))), 'worker.boot')
+      ]);
+    } finally {
+      URL.revokeObjectURL(basicUrl);
+    }
   } catch (error) {
     diagnose('worker.preflight.failed', error?.message || String(error), error);
   }

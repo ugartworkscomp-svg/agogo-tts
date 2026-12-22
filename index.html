@@ -2528,14 +2528,6 @@ body[data-theme=dark] .library-player-dock{
         </div>
       </div>
 
-      <section class="offline-diagnostics" id="offline-diagnostics" hidden aria-live="polite">
-        <div class="offline-diagnostics-head">
-          <strong>Offline generation details</strong>
-          <button class="btn-secondary" id="copy-diagnostics" type="button">Copy details</button>
-        </div>
-        <p>These technical details will help identify why synthesis failed.</p>
-        <pre id="offline-diagnostics-text"></pre>
-      </section>
 
       <div class="voice-disclaimer">
         <strong>AI-generated voice</strong> · do not impersonate or defraud
@@ -3552,38 +3544,6 @@ function diagnose(stage, detail, error) {
   if (error) console.error('[agogoTTS]', stage, detail || '', error);
   else if (detail) console.warn('[agogoTTS]', stage, detail);
 }
-function showOfflineDiagnostics() {
-  const panel = $('offline-diagnostics'), output = $('offline-diagnostics-text');
-  if (!panel || !output) return;
-  const report = {
-    app: 'agogoTTS offline diagnostics',
-    time: new Date().toISOString(),
-    processing: currentProcessing,
-    quality: currentQuality,
-    pronunciation: g2pMode,
-    online: navigator.onLine,
-    userAgent: navigator.userAgent,
-    hardwareConcurrency: navigator.hardwareConcurrency || null,
-    deviceMemoryGB: navigator.deviceMemory || null,
-    lastFailureStage: diagnosticStage,
-    events: diagnosticLog.slice(-18)
-  };
-  output.textContent = JSON.stringify(report, null, 2);
-  panel.hidden = false;
-}
-$('copy-diagnostics')?.addEventListener('click', async () => {
-  const value = $('offline-diagnostics-text')?.textContent || '';
-  try {
-    await navigator.clipboard.writeText(value);
-    $('copy-diagnostics').textContent = 'Copied';
-    setTimeout(() => { if ($('copy-diagnostics')) $('copy-diagnostics').textContent = 'Copy details'; }, 1800);
-  } catch (_) {
-    const range = document.createRange(), output = $('offline-diagnostics-text');
-    range.selectNodeContents(output);
-    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
-    showToast('Select and copy the diagnostic text.', 'info', 4500);
-  }
-});
 
 // Persistent, resumable model storage. Each verified range is committed separately
 // to IndexedDB, so a dropped connection never forces a 114 MB restart.
@@ -4542,7 +4502,6 @@ $('generate-btn').addEventListener('click', async () => {
   releaseCurrentAudio();
   window.GraphiteOrb?.setState('thinking'); window.GraphiteOrb?.setLevel(0);
   $('audio-result').classList.add('hidden');
-  if ($('offline-diagnostics')) $('offline-diagnostics').hidden = true;
   bee.classList.add('synthesizing');
   const controller = new AbortController();
   generationController = controller;
@@ -4604,7 +4563,6 @@ $('generate-btn').addEventListener('click', async () => {
       setStatus('Something went wrong.', 'ready');
       hideGenerationProgress();
       diagnose('generation.failed', `stage=${diagnosticStage}`, e);
-      if (runConfig.processing !== 'online') showOfflineDiagnostics();
       showToast('We could not generate the voice. Please try again. If the problem continues, reload agogoTTS.', 'error', 7000);
     }
   } finally {

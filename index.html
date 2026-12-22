@@ -3778,6 +3778,14 @@ async function ensureModelDownloaded(quality = currentQuality, pronunciationMode
     return true;
   }
   let doneMB = 0; dlCtl = new AbortController(); downloadAborted = false;
+  // Replace the static Standard/38 MB placeholders before exposing the panel.
+  // This prevents a misleading Standard flash when High quality is selected.
+  $('download-mb').textContent = '0.0 MB / ' + totalMB.toFixed(1) + ' MB';
+  $('download-percent').textContent = '0%';
+  $('download-fill').style.width = '0%';
+  $('download-progress').setAttribute('aria-valuenow', '0');
+  const downloadLabel = $('download-panel').querySelector('.download-heading span');
+  if (downloadLabel) downloadLabel.textContent = 'Downloading ' + (q === 'high' ? 'High quality' : 'Standard') + ' voice data…';
   $('generation-progress').hidden = true;
   $('download-panel').classList.add('active');
   try {

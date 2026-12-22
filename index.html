@@ -3458,7 +3458,7 @@ function setGenBtn(label, state) {
   $('generate-btn').setAttribute('aria-busy', state === 'busy' ? 'true' : 'false');
 }
 function setGenerationInteractionLock(locked) {
-  document.querySelectorAll('.segmented[data-setting="quality"] button, .segmented[data-setting="processing"] button, .segmented[data-setting="g2p"] button').forEach(button => {
+  document.querySelectorAll('.segmented[data-setting="quality"] button, .segmented[data-setting="processing"] button, .segmented[data-setting="delivery"] button, .segmented[data-setting="g2p"] button').forEach(button => {
     button.disabled = !!locked;
   });
   const playbackControls = document.querySelectorAll(

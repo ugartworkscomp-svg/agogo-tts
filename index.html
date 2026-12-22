@@ -3472,6 +3472,30 @@ function setGenBtn(label, state) {
   if (state === 'busy') $('generate-btn').setAttribute('data-busy', ''); else $('generate-btn').removeAttribute('data-busy');
   $('generate-btn').setAttribute('aria-busy', state === 'busy' ? 'true' : 'false');
 }
+function setGenerationInteractionLock(locked) {
+  document.querySelectorAll('.segmented[data-setting="quality"] button, .segmented[data-setting="processing"] button, .segmented[data-setting="g2p"] button').forEach(button => {
+    button.disabled = !!locked;
+  });
+  const playbackControls = document.querySelectorAll(
+    '#library-play-all, #dock-play, #dock-previous, #dock-next, #dock-shuffle, #dock-repeat, #dock-speed, #dock-seek, #dock-speed-menu [data-speed], #library-list [data-libplay], #library-list [data-libseek]'
+  );
+  playbackControls.forEach(control => {
+    if (locked) {
+      if (!control.hasAttribute('data-generation-lock')) {
+        control.setAttribute('data-generation-lock', control.disabled ? 'was-disabled' : 'was-enabled');
+      }
+      control.disabled = true;
+    } else if (control.hasAttribute('data-generation-lock')) {
+      control.disabled = control.getAttribute('data-generation-lock') === 'was-disabled';
+      control.removeAttribute('data-generation-lock');
+    }
+  });
+  if (locked && typeof libraryAudioPlayers !== 'undefined') {
+    for (const player of libraryAudioPlayers.values()) player.pause();
+    if (typeof updateLibraryDock === 'function') updateLibraryDock();
+  }
+}
+
 function setStatus(text, tone) {
   $('status-text').textContent = text;
   $('status').dataset.tone = tone;
@@ -4522,6 +4546,7 @@ $('generate-btn').addEventListener('click', async () => {
   bee.classList.add('synthesizing');
   const controller = new AbortController();
   generationController = controller;
+  setGenerationInteractionLock(true);
   const signal = controller.signal;
   // Keep the active button clickable so its second press can cancel synthesis.
   $('generate-btn').disabled = false;
@@ -4570,6 +4595,11 @@ $('generate-btn').addEventListener('click', async () => {
       hideGenerationProgress();
       window.GraphiteOrb?.setState('idle'); window.GraphiteOrb?.setLevel(0);
       showToast('Generation cancelled. No incomplete recording was saved.', 'info', 3500);
+    } else if (runConfig.processing === 'online' && !navigator.onLine) {
+      setStatus('No internet connection.', 'ready');
+      hideGenerationProgress();
+      diagnose('generation.connection.unavailable', `stage=${diagnosticStage}`, e);
+      showToast('No internet connection. Connect to the internet to generate voice online, or switch to Offline mode.', 'error', 7500);
     } else {
       setStatus('Something went wrong.', 'ready');
       hideGenerationProgress();
@@ -4579,6 +4609,7 @@ $('generate-btn').addEventListener('click', async () => {
     }
   } finally {
     if (generationController === controller) generationController = null;
+    setGenerationInteractionLock(false);
     $('generate-btn').disabled = false;
     setGenBtn('Generate voice', 'idle');
   }
@@ -4802,7 +4833,7 @@ function updateLibraryPlayerUI(id) {
   if (seek) {
     seek.max = Number.isFinite(audio.duration) && audio.duration > 0 ? String(audio.duration) : '0';
     seek.value = String(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
-    seek.disabled = !(Number.isFinite(audio.duration) && audio.duration > 0);
+    seek.disabled = !!generationController || !(Number.isFinite(audio.duration) && audio.duration > 0);
   }
   if (time) time.textContent = formatDuration(audio.currentTime || 0) + ' / ' + formatDuration(audio.duration || 0);
   row.classList.toggle('is-playing', isPlaying);
@@ -4823,7 +4854,7 @@ function updateLibraryDock() {
     ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>'
     : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.1v9.8L13 8z" fill="currentColor"/></svg>';
   $('dock-play').setAttribute('aria-label', audio && !audio.paused && !audio.ended ? 'Pause' : 'Play');
-  $('dock-seek').disabled = !(audio && Number.isFinite(audio.duration) && audio.duration > 0);
+  $('dock-seek').disabled = !!generationController || !(audio && Number.isFinite(audio.duration) && audio.duration > 0);
   $('dock-seek').max = audio && Number.isFinite(audio.duration) ? String(audio.duration) : '0';
   $('dock-seek').value = String(audio && Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
   $('dock-current-time').textContent = formatDuration(audio && audio.currentTime || 0);
@@ -4949,6 +4980,7 @@ function renderLibrary() {
   }).join('');
   items.forEach(item => { if (libraryAudioPlayers.has(String(item.id))) updateLibraryPlayerUI(item.id); });
   updateLibraryDock();
+  if (generationController) setGenerationInteractionLock(true);
   updateLibraryStorageSummary();
 }
 function setLibrarySortMenu(open) {

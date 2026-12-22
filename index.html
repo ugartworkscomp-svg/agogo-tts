@@ -2443,7 +2443,7 @@ body[data-theme=dark] .library-player-dock{
       <p>Type your text below, and let's bring it to life.</p>
     </div>
 
-    <div class="first-run-banner" id="first-run-banner">
+    <div class="first-run-banner dismissed" id="first-run-banner">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <circle cx="8" cy="8" r="6.5"/>
         <line x1="8" y1="5" x2="8" y2="8.5" stroke-linecap="round"/>
@@ -3661,9 +3661,11 @@ async function hasCompleteModel(name, expected) {
   }
   return true;
 }
+let firstRunBannerCheckId = 0;
 async function refreshFirstRunBannerState() {
   const banner = $('first-run-banner');
   if (!banner) return;
+  const checkId = ++firstRunBannerCheckId;
   if (currentProcessing === 'online') {
     banner.classList.add('dismissed');
     return;
@@ -3673,9 +3675,11 @@ async function refreshFirstRunBannerState() {
     : [ENGINE.models.g2p, ENGINE.models[currentQuality]];
   try {
     const installed = await Promise.all(files.map(file => hasCompleteModel(file, ENGINE.expectedBytes[file])));
+    if (checkId !== firstRunBannerCheckId) return;
     if (installed.every(Boolean)) banner.classList.add('dismissed');
     else if (!firstRunBannerDismissed) banner.classList.remove('dismissed');
   } catch (error) {
+    if (checkId !== firstRunBannerCheckId) return;
     diagnose('model.banner.check.failed', 'Could not verify selected offline model files.', error);
     if (!firstRunBannerDismissed) banner.classList.remove('dismissed');
   }

@@ -3374,11 +3374,13 @@ function updateProcessingModeUI() {
   if (summary) summary.textContent = `${qualityLabel} · ${routeLabel}`;
   const line = $('integrity-line');
   if (line) line.textContent = `${qualityLabel} · ${routeLabel} · ${g2pMode === 'neural' ? 'Neural pronunciation' : 'Basic pronunciation'}`;
-  const firstRun = $('first-run-banner'); if (firstRun) firstRun.hidden = online;
+
 }
 updateProcessingModeUI();
 
+let firstRunBannerDismissed = false;
 $('dismiss-banner')?.addEventListener('click', () => {
+  firstRunBannerDismissed = true;
   $('first-run-banner')?.classList.add('dismissed');
 });
 
@@ -3412,12 +3414,14 @@ document.querySelectorAll('.segmented').forEach(group => {
         currentQuality = val;
         disposeEngine('Voice quality changed.');
         updateProcessingModeUI();
+        void refreshFirstRunBannerState();
         updateStorageInfo();
         showToast(`${val === 'high' ? 'High quality' : 'Standard'} voice selected.`, 'info', 2000);
       }
       if (setting === 'processing') {
         currentProcessing = val;
         updateProcessingModeUI();
+        void refreshFirstRunBannerState();
         showToast(val === 'online' ? 'Generation will use the online service.' : 'Generation will run on this device.', 'info', 2200);
       }
       if (setting === 'speed') { currentSpeed = parseFloat(val); if (audioEl) audioEl.playbackRate = currentSpeed; for (const player of libraryAudioPlayers.values()) player.playbackRate = currentSpeed; }
@@ -3426,6 +3430,7 @@ document.querySelectorAll('.segmented').forEach(group => {
         g2pMode = val;
         disposeEngine('Tone generator changed.');
         updateProcessingModeUI();
+        void refreshFirstRunBannerState();
         updateStorageInfo();
         showToast(`Neural pronunciation ${val === 'hardcoded' ? 'off' : 'on'}.`, 'info', 2000);
       }
@@ -3656,6 +3661,27 @@ async function hasCompleteModel(name, expected) {
   }
   return true;
 }
+async function refreshFirstRunBannerState() {
+  const banner = $('first-run-banner');
+  if (!banner) return;
+  if (currentProcessing === 'online') {
+    banner.classList.add('dismissed');
+    return;
+  }
+  const files = g2pMode === 'hardcoded'
+    ? [ENGINE.models[currentQuality]]
+    : [ENGINE.models.g2p, ENGINE.models[currentQuality]];
+  try {
+    const installed = await Promise.all(files.map(file => hasCompleteModel(file, ENGINE.expectedBytes[file])));
+    if (installed.every(Boolean)) banner.classList.add('dismissed');
+    else if (!firstRunBannerDismissed) banner.classList.remove('dismissed');
+  } catch (error) {
+    diagnose('model.banner.check.failed', 'Could not verify selected offline model files.', error);
+    if (!firstRunBannerDismissed) banner.classList.remove('dismissed');
+  }
+}
+
+void refreshFirstRunBannerState();
 async function fetchRangeWithRetry(url, start, end, signal, name, expectedTotal) {
   let lastError;
   for (let attempt = 1; attempt <= 4; attempt++) {

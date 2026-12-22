@@ -3378,6 +3378,10 @@ function updateProcessingModeUI() {
 }
 updateProcessingModeUI();
 
+$('dismiss-banner')?.addEventListener('click', () => {
+  $('first-run-banner')?.classList.add('dismissed');
+});
+
 document.querySelectorAll('.segmented').forEach(group => {
   const setting = group.dataset.setting;
   const fallback = setting === 'speed' ? '1' : setting === 'g2p' ? 'neural' : setting === 'delivery' ? 'complete' : setting === 'theme' ? 'light' : setting === 'processing' ? 'device' : 'standard';
